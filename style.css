@@ -511,6 +511,9 @@ body.aura .topbar, body.aura .app-header, body.aura .bottom-nav {
 }
 body.aura .app-header + div { background:transparent !important; }
 /* contenido de una lista: un panel de vidrio con las filas dentro */
+/* panel de la lista: vidrio PAREJO (sin el brillo de arriba), igual al tono de la parte
+   de abajo del vidrio normal, para que todos los artículos se vean iguales */
+body.aura .list-page { background:linear-gradient(rgba(255,255,255,.05), rgba(255,255,255,.05)), rgba(var(--au-tint),.36) !important; }
 body.aura .list-page { margin:10px 10px 0; border-radius:var(--r-xl); overflow:hidden; flex:0 0 auto; padding-bottom:0; margin-bottom:150px; }
 body.aura .list-page .empty-state { background:none; }
 body.aura .item-row { border-bottom-color:rgba(255,255,255,.08); }

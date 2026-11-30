@@ -5,7 +5,7 @@
 // Para publicar una actualización: cambia VERSION (cualquier valor nuevo).
 // Al detectar el cambio, el SW nuevo descarga todo fresco, toma el control
 // y la app se recarga sola una vez con la versión nueva.
-const VERSION = '2026-11-30.4';
+const VERSION = '2026-11-30.5';
 const CACHE = 'listerfy-' + VERSION;
 const CDN_CACHE = 'listerfy-cdn-v1';
 const OFFLINE = [
