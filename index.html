@@ -14,7 +14,7 @@
     .brand-logo {
       width:72px; height:72px; border-radius:50%;
       background:var(--brand); display:flex; align-items:center; justify-content:center;
-      box-shadow:0 8px 24px rgba(52,176,128,.4);
+      box-shadow:0 8px 24px rgba(var(--brand-rgb),.4);
     }
     .brand-logo svg { width:40px; height:40px; }
     .brand h1 { font-size:var(--fs-2xl); font-weight:900; color:var(--text-1); }
@@ -46,7 +46,7 @@
       background:none; font-family:var(--font); font-size:var(--fs-xs); font-weight:700;
       color:var(--text-3); cursor:pointer; transition:all var(--transition);
     }
-    .lang-opt.active { border-color:var(--brand); color:var(--brand); background:rgba(52,176,128,.1); }
+    .lang-opt.active { border-color:var(--brand); color:var(--brand); background:rgba(var(--brand-rgb),.1); }
   </style>
 </head>
 <body>

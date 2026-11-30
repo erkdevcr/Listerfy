@@ -62,7 +62,7 @@
     .notif-panel-hdr { padding: 12px 14px 8px; font-size: var(--fs-xs); font-weight: 800; color: var(--text-3); text-transform: uppercase; letter-spacing: .06em; }
     .notif-list { max-height: 320px; overflow-y: auto; }
     .notif-item { padding: 12px 14px; border-top: 1px solid var(--border); }
-    .notif-item.unread { background: rgba(52,176,128,.06); }
+    .notif-item.unread { background: rgba(var(--brand-rgb),.06); }
     .notif-text { font-size: var(--fs-sm); font-weight: 600; color: var(--text-1); line-height: 1.4; }
     .notif-time { font-size: var(--fs-xs); color: var(--text-3); margin-top: 3px; }
     .notif-actions { display: flex; gap: 6px; margin-top: 8px; }
@@ -70,10 +70,10 @@
     /* Kebab menu for list card */
     .card-menu-wrap { position: absolute; top: 10px; right: 10px; }
     .card-menu { top: 28px; }
-  .nav-icon svg { color: #436e60; }
-  body.light .nav-icon svg { color: #8bc7b3; }
-  .app-header-notif svg { color: #436e60; }
-  body.light .app-header-notif svg { color: #8bc7b3; }
+  .nav-icon svg { color: var(--brand-icon); }
+  body.light .nav-icon svg { color: var(--brand-icon); }
+  .app-header-notif svg { color: var(--brand-icon); }
+  body.light .app-header-notif svg { color: var(--brand-icon); }
   /* Nav tabs: activo verde, inactivo gris */
   .nav-tab { color: var(--text-3) !important; }
   .nav-tab .nav-icon svg { fill: var(--text-3) !important; color: var(--text-3) !important; }
@@ -94,7 +94,7 @@
   <!-- Sticky Header - OUTSIDE page-content so it never gets replaced -->
   <div class="app-header">
     <div class="app-header-logo">
-      <svg viewBox="0 0 377.87 347.58" xmlns="http://www.w3.org/2000/svg" fill="#34b080">
+      <svg viewBox="0 0 377.87 347.58" xmlns="http://www.w3.org/2000/svg" style="fill:var(--brand)">
         <path d="M154.2,211.57c-35.21-34.4-68.39-71.02-103.88-105.16l96.8,173.21c5.26,9.01,18.37,10.12,25.07,2.13L377.87,9.71c-.29,2.45-1.62,4.98-2.6,7.27-12.8,30.03-27.84,59.22-40.8,89.19,28.97,70.14,9.77,151.17-47.84,200.13-82.99,70.53-209.83,47.79-263.68-46.2C-24.9,176.57,4.67,70.26,87.56,22.79,163.68-20.82,262.52-.2,313.73,70.67l-154.51,144.37c-2.46,1.18-3.6-2.07-5.03-3.47Z"/>
       </svg>
     </div>
@@ -120,7 +120,7 @@
 
     <!-- Lists container -->
     <div id="lists-container">
-      <div class="empty-state"><div class="spinner spinner-brand"><svg viewBox="0 0 377.87 347.58" xmlns="http://www.w3.org/2000/svg" width="56" height="56" fill="#34b080"><path d="M154.2,211.57c-35.21-34.4-68.39-71.02-103.88-105.16l96.8,173.21c5.26,9.01,18.37,10.12,25.07,2.13L377.87,9.71c-.29,2.45-1.62,4.98-2.6,7.27-12.8,30.03-27.84,59.22-40.8,89.19,28.97,70.14,9.77,151.17-47.84,200.13-82.99,70.53-209.83,47.79-263.68-46.2C-24.9,176.57,4.67,70.26,87.56,22.79,163.68-20.82,262.52-.2,313.73,70.67l-154.51,144.37c-2.46,1.18-3.6-2.07-5.03-3.47Z"/></svg></div></div>
+      <div class="empty-state"><div class="spinner spinner-brand"><svg viewBox="0 0 377.87 347.58" xmlns="http://www.w3.org/2000/svg" width="56" height="56" style="fill:var(--brand)"><path d="M154.2,211.57c-35.21-34.4-68.39-71.02-103.88-105.16l96.8,173.21c5.26,9.01,18.37,10.12,25.07,2.13L377.87,9.71c-.29,2.45-1.62,4.98-2.6,7.27-12.8,30.03-27.84,59.22-40.8,89.19,28.97,70.14,9.77,151.17-47.84,200.13-82.99,70.53-209.83,47.79-263.68-46.2C-24.9,176.57,4.67,70.26,87.56,22.79,163.68-20.82,262.52-.2,313.73,70.67l-154.51,144.37c-2.46,1.18-3.6-2.07-5.03-3.47Z"/></svg></div></div>
     </div>
   </div>
 
@@ -220,7 +220,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="i18n.js"></script>
 <script src="supabase.js"></script>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 
 <script>
 if ("serviceWorker" in navigator) {

@@ -3,7 +3,7 @@
 // y actualiza en segundo plano. (Antes era network-first: cada navegación
 // esperaba a la red aunque todo estuviera guardado.)
 // Tras publicar cambios, la versión nueva se ve en la SEGUNDA apertura.
-const CACHE = 'listerfy-v3';
+const CACHE = 'listerfy-v4';
 const CDN_CACHE = 'listerfy-cdn-v1';
 const OFFLINE = [
   './app.html',
@@ -18,6 +18,10 @@ const OFFLINE = [
   './trash.js',
   './logo.svg',
   './manifest.json',
+  './themes/aura-fern.jpg',
+  './themes/aura-desert.jpg',
+  './themes/aura-fern-thumb.jpg',
+  './themes/aura-desert-thumb.jpg',
 ];
 const CDN_HOSTS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 

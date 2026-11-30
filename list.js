@@ -11,9 +11,9 @@
   var lm = 'url("data:image/svg+xml,' + encodeURIComponent(logoSVG) + '") center/78% no-repeat';
   var s = document.createElement('style');
   s.textContent =
-    '@keyframes item-tap-glow{0%{background:rgba(52,176,128,0);box-shadow:inset 0 0 0 0px rgba(52,176,128,0)}' +
-    '40%{background:rgba(52,176,128,0.13);box-shadow:inset 0 0 0 2px rgba(52,176,128,0.35)}' +
-    '100%{background:rgba(52,176,128,0);box-shadow:inset 0 0 0 0px rgba(52,176,128,0)}}' +
+    '@keyframes item-tap-glow{0%{background:rgba(var(--brand-rgb),0);box-shadow:inset 0 0 0 0px rgba(var(--brand-rgb),0)}' +
+    '40%{background:rgba(var(--brand-rgb),0.13);box-shadow:inset 0 0 0 2px rgba(var(--brand-rgb),0.35)}' +
+    '100%{background:rgba(var(--brand-rgb),0);box-shadow:inset 0 0 0 0px rgba(var(--brand-rgb),0)}}' +
     '@keyframes item-tap-glow-red{0%{background:rgba(239,68,68,0);box-shadow:inset 0 0 0 0px rgba(239,68,68,0)}' +
     '40%{background:rgba(239,68,68,0.11);box-shadow:inset 0 0 0 2px rgba(239,68,68,0.28)}' +
     '100%{background:rgba(239,68,68,0);box-shadow:inset 0 0 0 0px rgba(239,68,68,0)}}' +
@@ -275,7 +275,7 @@ window.renderTopbar = function() {
     '<div class="dropdown-wrap" style="position:relative">' +
       '<button class="btn btn-ghost btn-icon" onclick="toggleListMenu()">⋮</button>' +
       '<div class="dropdown-menu hidden" id="list-menu" style="right:0;top:40px">' +
-        '<button class="dropdown-item" onclick="openInviteModal()"><svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" width="15" height="15"><path d="M11 6C12.6569 6 14 4.65685 14 3C14 1.34315 12.6569 0 11 0C9.34315 0 8 1.34315 8 3C8 3.22371 8.02449 3.44169 8.07092 3.65143L4.86861 5.65287C4.35599 5.24423 3.70652 5 3 5C1.34315 5 0 6.34315 0 8C0 9.65685 1.34315 11 3 11C3.70652 11 4.35599 10.7558 4.86861 10.3471L8.07092 12.3486C8.02449 12.5583 8 12.7763 8 13C8 14.6569 9.34315 16 11 16C12.6569 16 14 14.6569 14 13C14 11.3431 12.6569 10 11 10C10.2935 10 9.644 10.2442 9.13139 10.6529L5.92908 8.65143C5.97551 8.44169 6 8.22371 6 8C6 7.77629 5.97551 7.55831 5.92908 7.34857L9.13139 5.34713C9.644 5.75577 10.2935 6 11 6Z" fill="#436e60"/></svg> ' + t('share') + '</button>' +
+        '<button class="dropdown-item" onclick="openInviteModal()"><svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" width="15" height="15"><path d="M11 6C12.6569 6 14 4.65685 14 3C14 1.34315 12.6569 0 11 0C9.34315 0 8 1.34315 8 3C8 3.22371 8.02449 3.44169 8.07092 3.65143L4.86861 5.65287C4.35599 5.24423 3.70652 5 3 5C1.34315 5 0 6.34315 0 8C0 9.65685 1.34315 11 3 11C3.70652 11 4.35599 10.7558 4.86861 10.3471L8.07092 12.3486C8.02449 12.5583 8 12.7763 8 13C8 14.6569 9.34315 16 11 16C12.6569 16 14 14.6569 14 13C14 11.3431 12.6569 10 11 10C10.2935 10 9.644 10.2442 9.13139 10.6529L5.92908 8.65143C5.97551 8.44169 6 8.22371 6 8C6 7.77629 5.97551 7.55831 5.92908 7.34857L9.13139 5.34713C9.644 5.75577 10.2935 6 11 6Z" style="fill:var(--brand-icon)"/></svg> ' + t('share') + '</button>' +
         (isOwner
           ? '<button class="dropdown-item danger" onclick="confirmDeleteList()"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="15" height="15"><path d="M4 6H20M16 6L15.7294 5.18807C15.4671 4.40125 15.3359 4.00784 15.0927 3.71698C14.8779 3.46013 14.6021 3.26132 14.2905 3.13878C13.9376 3 13.523 3 12.6936 3H11.3064C10.477 3 10.0624 3 9.70951 3.13878C9.39792 3.26132 9.12208 3.46013 8.90729 3.71698C8.66405 4.00784 8.53292 4.40125 8.27064 5.18807L8 6M18 6V16.2C18 17.8802 18 18.7202 17.673 19.362C17.3854 19.9265 16.9265 20.3854 16.362 20.673C15.7202 21 14.8802 21 13.2 21H10.8C9.11984 21 8.27976 21 7.63803 20.673C7.07354 20.3854 6.6146 19.9265 6.32698 19.362C6 18.7202 6 17.8802 6 16.2V6M14 10V17M10 10V17" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> ' + t('deleteList') + '</button>'
           : '<button class="dropdown-item danger" onclick="confirmLeaveList()"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="15" height="15"><path d="M15 3H19C19.5304 3 20.0391 3.21071 20.4142 3.58579C20.7893 3.96086 21 4.46957 21 5V19C21 19.5304 20.7893 20.0391 20.4142 20.4142C20.0391 20.7893 19.5304 21 19 21H15M10 17L15 12M15 12L10 7M15 12H3" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> ' + t('leaveList') + '</button>') +
@@ -440,9 +440,12 @@ window.toggleAddPanel = function() {
   else { pill.classList.remove('hidden'); }
 };
 
+// Los artículos se guardan siempre en minúscula (incluida la inicial)
+function toItemName(v) { v = String(v || '').trim(); try { return v.toLocaleLowerCase(currentLang === 'en' ? 'en' : 'es'); } catch(e) { return v.toLowerCase(); } }
+
 window.addItem = function() {
   var input = document.getElementById('item-input');
-  var name = input.value.trim(); if (!name) return;
+  var name = toItemName(input.value); if (!name) return;
   var catId = document.getElementById('item-cat').value || null;
   var qty = document.getElementById('item-qty').value.trim() || null;
   var row = { list_id: LIST_ID, name: name, quantity: qty, category_id: catId, added_by: window.currentUser.id, item_state: 'unchecked' };
@@ -527,7 +530,7 @@ window.clearSelection = function() {
   document.getElementById('add-pill').classList.remove('hidden');
   document.querySelectorAll('.item-row').forEach(function(r) { r.classList.remove('selected'); });
   var b = document.getElementById('back-btn');
-  b.innerHTML = '<svg viewBox="0 0 492 492" xmlns="http://www.w3.org/2000/svg" fill="#436e60" width="26" height="26"><path d="M7.86,265.12l177.68,177.68c5.07,5.07,11.83,7.86,19.04,7.86s13.97-2.79,19.04-7.86l16.13-16.14c5.07-5.06,7.86-11.83,7.86-19.04s-2.79-14.2-7.86-19.26l-103.66-103.88h329.32c14.85,0,26.58-11.62,26.58-26.48v-22.81c0-14.85-11.73-27.65-26.58-27.65H134.93l104.83-104.46c5.07-5.07,7.86-11.65,7.86-18.86s-2.79-13.88-7.86-18.95l-16.13-16.08c-5.07-5.07-11.83-7.84-19.04-7.84s-13.97,2.8-19.04,7.87L7.86,226.9C2.78,231.99-.02,238.78,0,246c-.02,7.24,2.78,14.04,7.86,19.12Z"/></svg>';
+  b.innerHTML = '<svg viewBox="0 0 492 492" xmlns="http://www.w3.org/2000/svg" width="26" height="26" style="fill:var(--brand-icon)"><path d="M7.86,265.12l177.68,177.68c5.07,5.07,11.83,7.86,19.04,7.86s13.97-2.79,19.04-7.86l16.13-16.14c5.07-5.06,7.86-11.83,7.86-19.04s-2.79-14.2-7.86-19.26l-103.66-103.88h329.32c14.85,0,26.58-11.62,26.58-26.48v-22.81c0-14.85-11.73-27.65-26.58-27.65H134.93l104.83-104.46c5.07-5.07,7.86-11.65,7.86-18.86s-2.79-13.88-7.86-18.95l-16.13-16.08c-5.07-5.07-11.83-7.84-19.04-7.84s-13.97,2.8-19.04,7.87L7.86,226.9C2.78,231.99-.02,238.78,0,246c-.02,7.24,2.78,14.04,7.86,19.12Z"/></svg>';
   b.onclick = function() { location.href='app.html'; };
 };
 
@@ -540,7 +543,7 @@ window.editSelected = function() {
   document.getElementById('modal-edit').classList.remove('hidden'); window.clearSelection();
 };
 window.saveEdit = function() {
-  var name = document.getElementById('edit-name').value.trim(); if (!name) return;
+  var name = toItemName(document.getElementById('edit-name').value); if (!name) return;
   var qty = document.getElementById('edit-qty').value.trim() || null;
   var catId = document.getElementById('edit-cat').value || null;
   var id = window._lastEditId;
