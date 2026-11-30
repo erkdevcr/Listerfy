@@ -17,55 +17,141 @@ window.esc = function(s) {
 }
 
 window.startApp = function() {
+  applyTranslations();
+  // 1) Pintar al instante lo que haya en caché
+  window.renderListsFromCache();
+  // 2) Validar sesión y refrescar desde la red en segundo plano
   requireAuth().then(function(user) {
     if (!user) return;
+    var home = LCache.get('home');
+    if (home && home.uid && home.uid !== user.id) { LCache.clear(); window._listsSig = null; }
     window.currentUser = user;
-    db.from('profiles').select('*').eq('id', user.id).single().then(function(res) {
-      window.currentProfile = res.data;
-      applyTranslations();
-      loadLists();
-      loadNotifications();
-      subscribeNotifs();
-      window.initNotifBtn();
-    });
+    loadLists();
+    loadNotifications();
+    subscribeNotifs();
+    window.initNotifBtn();
+    db.from('profiles').select('*').eq('id', user.id).single().then(function(res) { window.currentProfile = res.data; });
   });
 }
 
-window.loadLists = function() {
-  db.from('list_members').select('list_id').eq('user_id', currentUser.id).then(function(res) {
-    var memberships = res.data;
-    if (!memberships || !memberships.length) { renderEmpty(); return; }
-    var ids = memberships.map(function(m){ return m.list_id; });
-    // IMPORTANT: filter out soft-deleted lists
-    db.from('lists').select('*').in('id', ids).is('deleted_at', null).order('sort_order', { ascending: true }).then(function(res2) {
-      var lists = res2.data;
-      if (!lists || !lists.length) { renderEmpty(); return; }
-      var pending = lists.length;
-      var enriched = [];
-      lists.forEach(function(list, idx) {
-        Promise.all([
-          db.from('items').select('*',{count:'exact',head:true}).eq('list_id', list.id),
-          db.from('items').select('*',{count:'exact',head:true}).eq('list_id', list.id).eq('is_checked', true),
-          db.from('list_members').select('user_id, profiles(display_name, avatar_url)').eq('list_id', list.id),
-          db.from('items').select('*',{count:'exact',head:true}).eq('list_id', list.id).eq('item_state', 'completed'),
-        ]).then(function(results) {
-          var total = results[0].count || 0;
-          var checked = results[1].count || 0;
-          var members = results[2].data || [];
-          var completedCount = results[3].count || 0;
-          enriched[idx] = Object.assign({}, list, { total: total, checked: checked, completedCount: completedCount, members: members, hasNew: false });
-          pending--;
-          if (pending === 0) renderLists(enriched);
-        }).catch(function(err) {
-          console.error('loadLists Promise.all error:', err);
-          enriched[idx] = Object.assign({}, list, { total: 0, checked: 0, completedCount: 0, members: [], hasNew: false });
-          pending--;
-          if (pending === 0) renderLists(enriched);
-        });
+function _itemState(i) { return i.item_state || (i.is_checked ? 'checked' : 'unchecked'); }
+function _enrich(list, items, members) {
+  var checked = 0, completed = 0;
+  for (var k = 0; k < items.length; k++) {
+    var st = _itemState(items[k]);
+    if (st !== 'unchecked') checked++;
+    if (st === 'completed') completed++;
+  }
+  return Object.assign({}, list, { total: items.length, checked: checked, completedCount: completed, members: members || [], hasNew: false });
+}
+function _sortLists(lists) {
+  return lists.map(function(l, i) { return [l, i]; }).sort(function(a, b) {
+    var x = a[0].sort_order, y = b[0].sort_order;
+    if (x == null && y == null) return a[1] - b[1];
+    if (x == null) return 1;
+    if (y == null) return -1;
+    return (x - y) || (a[1] - b[1]);
+  }).map(function(p) { return p[0]; });
+}
+// Solo repinta si algo cambió (evita parpadeos y cerrar menús abiertos)
+function _renderIfChanged(enriched) {
+  var sig = JSON.stringify(enriched) + '|' + currentLang + '|' + (window.currentUser && window.currentUser.id);
+  if (sig === window._listsSig) return;
+  if (_dragId) { window._listsSig = null; return; }
+  window._listsSig = sig;
+  renderLists(enriched);
+}
+
+window.renderListsFromCache = function() {
+  var home = LCache.get('home');
+  if (!home || !home.uid || !home.lists) return false;
+  if (!window.currentUser) window.currentUser = { id: home.uid };
+  if (!home.lists.length) { renderEmpty(); return true; }
+  _renderIfChanged(home.lists.map(function(l) {
+    var c = LCache.get('list_' + l.id) || {};
+    return _enrich(l, c.items || [], c.members || []);
+  }));
+  return true;
+};
+
+// Listas del usuario en UNA consulta (con respaldo al método de 2 pasos)
+function _fetchMyLists(uid) {
+  return db.from('list_members').select('list_id, lists(*)').eq('user_id', uid).then(function(res) {
+    if (!res.error) return { data: (res.data || []).map(function(m) { return m.lists; }).filter(Boolean) };
+    if (isNetErr(res.error)) return { error: res.error };
+    return db.from('list_members').select('list_id').eq('user_id', uid).then(function(r1) {
+      if (r1.error) return { error: r1.error };
+      var ids = (r1.data || []).map(function(m) { return m.list_id; });
+      if (!ids.length) return { data: [] };
+      return db.from('lists').select('*').in('id', ids).then(function(r2) {
+        return r2.error ? { error: r2.error } : { data: r2.data || [] };
       });
     });
   });
 }
+
+// Carga la pantalla principal Y precarga el contenido de todas las listas:
+// 1 consulta para las listas + 3 en paralelo (ítems, miembros, categorías),
+// sin importar cuántas listas haya. Cada lista queda guardada en caché para
+// que abrirla sea instantáneo.
+window._listsReq = 0;
+window.loadLists = function() {
+  var req = ++window._listsReq, uid = currentUser.id;
+  return _fetchMyLists(uid).then(function(res) {
+    if (req !== window._listsReq) return;
+    if (res.error) { console.error('loadLists:', res.error); if (!window._listsSig) renderLoadError(); return; }
+    var lists = _sortLists(res.data.filter(function(l) { return !l.deleted_at; }));
+    if (!lists.length) { LCache.set('home', { uid: uid, lists: [], ts: Date.now() }); window._listsSig = null; renderEmpty(); return; }
+    var ids = lists.map(function(l) { return l.id; });
+    return Promise.all([
+      fetchAllRows(function() {
+        return db.from('items').select('*, categories(name_es, name_en, icon)').in('list_id', ids)
+          .order('created_at', { ascending: true }).order('id', { ascending: true });
+      }),
+      db.from('list_members').select('list_id, user_id, role, profiles(display_name, email, avatar_url)').in('list_id', ids),
+      db.from('categories').select('*').order('is_default', { ascending: false })
+    ]).then(function(r) {
+      if (req !== window._listsReq) return;
+      var itemsOk = !r[0].error, membersOk = !r[1].error;
+      if (r[0].error) console.error('loadLists items:', r[0].error);
+      if (r[1].error) console.error('loadLists members:', r[1].error);
+      var byItems = {}, byMembers = {};
+      ids.forEach(function(id) { byItems[id] = []; byMembers[id] = []; });
+      (r[0].data || []).forEach(function(i) { if (byItems[i.list_id]) byItems[i.list_id].push(i); });
+      (r[1].data || []).forEach(function(m) { if (byMembers[m.list_id]) byMembers[m.list_id].push(m); });
+      var enriched = lists.map(function(l) {
+        var c = LCache.get('list_' + l.id) || {};
+        var items = itemsOk ? byItems[l.id] : (c.items || []);
+        var members = membersOk ? byMembers[l.id] : (c.members || []);
+        LCache.set('list_' + l.id, { uid: uid, list: l, items: items, members: members, ts: Date.now() });
+        return _enrich(l, items, members);
+      });
+      LCache.set('home', { uid: uid, lists: lists, ts: Date.now() });
+      if (r[2].data && r[2].data.length) LCache.set('cats', r[2].data);
+      // Limpiar caché de listas que ya no existen
+      LCache.keys().forEach(function(k) { if (k.indexOf('list_') === 0 && ids.indexOf(k.slice(5)) === -1) LCache.del(k); });
+      _renderIfChanged(enriched);
+    });
+  });
+}
+
+window.renderLoadError = function() {
+  var el = document.getElementById('page-content');
+  if (!el) return;
+  el.innerHTML = '<div id="lists-container"><div class="empty-state">' +
+    '<div class="empty-icon">📡</div>' +
+    '<h3>' + (currentLang === 'es' ? 'Sin conexión' : 'No connection') + '</h3>' +
+    '<button class="btn btn-outline" onclick="loadLists()">' + (currentLang === 'es' ? 'Reintentar' : 'Retry') + '</button>' +
+    '</div></div>';
+}
+
+// Refrescar al volver a la app (desde una lista, otra pestaña o segundo plano)
+document.addEventListener('visibilitychange', function() {
+  if (!document.hidden && window.currentUser && window._listsReq) loadLists();
+});
+window.addEventListener('pageshow', function(e) {
+  if (e.persisted && window.currentUser) { window.renderListsFromCache(); loadLists(); }
+});
 
 window.renderEmpty = function() {
   var el = document.getElementById('page-content');
@@ -78,13 +164,15 @@ window.renderEmpty = function() {
 }
 
 window.renderLists = function(lists) {
+  window._listsById = {};
+  lists.forEach(function(l) { window._listsById[l.id] = l; });
   var html = lists.map(function(list) {
     var pct = list.total > 0 ? Math.round((list.checked / list.total) * 100) : 0;
     var currentUid = window.currentUser && window.currentUser.id;
     var avatars = list.members.filter(function(m) { return m.user_id !== currentUid; }).slice(0,5).map(function(m) {
       var name = (m.profiles && m.profiles.display_name) || '?';
       var url = m.profiles && m.profiles.avatar_url;
-      if (url) return '<div class="avatar" style="background:' + avatarColor(name) + ';padding:0;overflow:hidden"><img src="' + url + '" width="100%" height="100%" style="object-fit:cover;border-radius:50%;display:block"></div>';
+      if (url) return '<div class="avatar" style="background:' + avatarColor(name) + ';padding:0;overflow:hidden"><img src="' + esc(url) + '" width="100%" height="100%" style="object-fit:cover;border-radius:50%;display:block"></div>';
       return '<div class="avatar" style="background:' + avatarColor(name) + '">' + avatarInitials(name) + '</div>';
     }).join('');
     return '<div class="list-card" id="card-' + list.id + '"' +
@@ -123,7 +211,7 @@ window.renderLists = function(lists) {
       '<div class="card-menu-wrap dropdown-wrap" onclick="event.stopPropagation()">' +
         '<button class="kebab-btn" onclick="toggleCardMenu(\'menu-' + list.id + '\')">⋮</button>' +
         '<div class="dropdown-menu hidden card-menu" id="menu-' + list.id + '">' +
-          '<button class="dropdown-item" onclick="openRename(\'' + list.id + '\',\'' + esc(list.name) + '\')"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8.29289 3.70711L1 11V15H5L12.2929 7.70711L8.29289 3.70711Z" fill="#436e60"/><path d="M9.70711 2.29289L13.7071 6.29289L15.1716 4.82843C15.702 4.29799 16 3.57857 16 2.82843C16 1.26633 14.7337 0 13.1716 0C12.4214 0 11.702 0.297995 11.1716 0.828428L9.70711 2.29289Z" fill="#436e60"/></svg> ' + t('rename') + '</button>' +
+          '<button class="dropdown-item" onclick="openRename(\'' + list.id + '\')"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8.29289 3.70711L1 11V15H5L12.2929 7.70711L8.29289 3.70711Z" fill="#436e60"/><path d="M9.70711 2.29289L13.7071 6.29289L15.1716 4.82843C15.702 4.29799 16 3.57857 16 2.82843C16 1.26633 14.7337 0 13.1716 0C12.4214 0 11.702 0.297995 11.1716 0.828428L9.70711 2.29289Z" fill="#436e60"/></svg> ' + t('rename') + '</button>' +
           '<button class="dropdown-item" onclick="openInvite(\'' + list.id + '\')"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M11 6C12.6569 6 14 4.65685 14 3C14 1.34315 12.6569 0 11 0C9.34315 0 8 1.34315 8 3C8 3.22371 8.02449 3.44169 8.07092 3.65143L4.86861 5.65287C4.35599 5.24423 3.70652 5 3 5C1.34315 5 0 6.34315 0 8C0 9.65685 1.34315 11 3 11C3.70652 11 4.35599 10.7558 4.86861 10.3471L8.07092 12.3486C8.02449 12.5583 8 12.7763 8 13C8 14.6569 9.34315 16 11 16C12.6569 16 14 14.6569 14 13C14 11.3431 12.6569 10 11 10C10.2935 10 9.644 10.2442 9.13139 10.6529L5.92908 8.65143C5.97551 8.44169 6 8.22371 6 8C6 7.77629 5.97551 7.55831 5.92908 7.34857L9.13139 5.34713C9.644 5.75577 10.2935 6 11 6Z" fill="#436e60"/></svg> ' + t('share') + '</button>' +
           '<button class="dropdown-item" onclick="duplicateList(\'' + list.id + '\')"><svg width="14" height="14" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" fill="none"><path fill="#436e60" fill-rule="evenodd" d="M4 2a2 2 0 00-2 2v9a2 2 0 002 2h2v2a2 2 0 002 2h9a2 2 0 002-2V8a2 2 0 00-2-2h-2V4a2 2 0 00-2-2H4zm9 4V4H4v9h2V8a2 2 0 012-2h5zM8 8h9v9H8V8z"/></svg> ' + t('duplicate') + '</button>' +
           (list.owner_id === currentUser.id
@@ -172,12 +260,17 @@ window.createList = function() {
   db.from('lists').insert({ name: name, owner_id: currentUser.id, sort_order: nextOrder }).select().single().then(function(res) {
     btn.disabled = false; span.textContent = t('createList');
     if (res.error) { showToast(t('errorGeneral'), 'error'); return; }
+    // Sembrar caché para que la lista nueva abra al instante
+    LCache.set('list_' + res.data.id, { uid: currentUser.id, list: res.data, items: [], members: [], ts: Date.now() });
+    var home = LCache.get('home');
+    if (home && home.lists) { home.lists.push(res.data); LCache.set('home', home); }
     closeNewList(); goToList(res.data.id);
   });
 }
 
 window.openRename = function(id, currentName) {
   window.activeListId = id;
+  if (currentName == null) currentName = (window._listsById && window._listsById[id] && window._listsById[id].name) || '';
   document.getElementById('rename-input').value = currentName;
   document.getElementById('modal-rename').classList.remove('hidden');
   setTimeout(function(){ document.getElementById('rename-input').focus(); }, 100);
@@ -267,8 +360,7 @@ window.loadNotifications = function() {
   db.from('notifications').select('*').eq('user_id', currentUser.id).eq('is_read', false)
     .order('created_at', { ascending: false }).limit(20).then(function(res) {
     var notifs = res.data || [];
-    var unreadCount = notifs.filter(function(n){ return !n.is_read; }).length;
-    updateNotifBadge(unreadCount);
+    updateNotifBadge(notifs.filter(function(n){ return !n.is_read; }).length);
     var list = document.getElementById('notif-list');
     if (!list) return;
     if (!notifs.length) {
@@ -345,8 +437,14 @@ function _containerDrop(e) {
   var ph = document.getElementById('drag-placeholder'); var dragEl = document.getElementById('card-' + _dragId);
   if (ph && dragEl && ph.parentNode) { ph.parentNode.insertBefore(dragEl, ph); removePlaceholder(); } else { removePlaceholder(); }
   document.querySelectorAll('.list-card').forEach(function(c) { c.style.transform=''; c.style.opacity=''; });
-  var saveCards = Array.from(document.querySelectorAll('.list-card')); var saveChain = Promise.resolve();
-  saveCards.forEach(function(c, i) { saveChain = saveChain.then(function() { return db.from('lists').update({ sort_order: i * 10 }).eq('id', c.id.replace('card-', '')); }); });
+  // Guardar el orden: todas las listas en paralelo (antes era una por una)
+  var order = Array.from(document.querySelectorAll('.list-card')).map(function(c) { return c.id.replace('card-', ''); });
+  Promise.all(order.map(function(id, i) { return db.from('lists').update({ sort_order: i * 10 }).eq('id', id); }));
+  var home = LCache.get('home');
+  if (home && home.lists) {
+    home.lists.forEach(function(l) { var i = order.indexOf(l.id); if (i > -1) l.sort_order = i * 10; });
+    home.lists = _sortLists(home.lists); LCache.set('home', home);
+  }
   _dragId = null;
 }
 window.dragStart = function(e, id) {

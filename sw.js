@@ -1,5 +1,10 @@
 // sw.js — Listerfy Service Worker
-const CACHE = 'listerfy-v16';
+// Estrategia: "stale-while-revalidate" — responde al instante desde caché
+// y actualiza en segundo plano. (Antes era network-first: cada navegación
+// esperaba a la red aunque todo estuviera guardado.)
+// Tras publicar cambios, la versión nueva se ve en la SEGUNDA apertura.
+const CACHE = 'listerfy-v3';
+const CDN_CACHE = 'listerfy-cdn-v1';
 const OFFLINE = [
   './app.html',
   './list.html',
@@ -10,14 +15,18 @@ const OFFLINE = [
   './supabase.js',
   './app.js',
   './list.js',
+  './trash.js',
   './logo.svg',
+  './manifest.json',
 ];
+const CDN_HOSTS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', function(e) {
   e.waitUntil(
     caches.open(CACHE).then(function(cache) {
-      return cache.addAll(OFFLINE);
-    }).catch(function() {}) // no falla si algún archivo no existe
+      // Uno por uno: si un archivo falla no se pierde el resto
+      return Promise.all(OFFLINE.map(function(u) { return cache.add(u).catch(function() {}); }));
+    })
   );
   self.skipWaiting();
 });
@@ -25,39 +34,43 @@ self.addEventListener('install', function(e) {
 self.addEventListener('activate', function(e) {
   e.waitUntil(
     caches.keys().then(function(keys) {
-      var old = keys.filter(function(k) { return k !== CACHE; });
-      return Promise.all(old.map(function(k) { return caches.delete(k); }))
-        .then(function() { return old.length > 0; }); // true = real update
-    }).then(function(wasUpdate) {
-      return self.clients.claim().then(function() { return wasUpdate; });
-    }).then(function(wasUpdate) {
-      if (!wasUpdate) return;
-      return self.clients.matchAll({ type: 'window' }).then(function(clients) {
-        clients.forEach(function(c) { c.postMessage({ type: 'SW_UPDATED' }); });
+      return Promise.all(
+        keys.filter(function(k) { return k !== CACHE && k !== CDN_CACHE; })
+            .map(function(k) { return caches.delete(k); })
+      );
+    })
+  );
+  self.clients.claim();
+});
+
+function staleWhileRevalidate(e, cacheName, key) {
+  e.respondWith(
+    caches.open(cacheName).then(function(cache) {
+      return cache.match(key).then(function(cached) {
+        var network = fetch(e.request).then(function(res) {
+          if (res && (res.status === 200 || res.type === 'opaque')) cache.put(key, res.clone());
+          return res;
+        });
+        if (cached) { e.waitUntil(network.catch(function() {})); return cached; }
+        return network.catch(function() {
+          if (e.request.mode === 'navigate') return cache.match(new URL('./app.html', self.location).href);
+          return Response.error();
+        });
       });
     })
   );
-});
+}
 
 self.addEventListener('fetch', function(e) {
-  if (!e.request.url.startsWith(self.location.origin)) return;
-  if (e.request.url.includes('supabase.co')) return;
-  if (e.request.url.includes('cdn.jsdelivr.net')) return;
-
-  // Force bypass of browser HTTP cache for own-origin assets
-  var fetchReq = new Request(e.request, { cache: 'no-cache' });
-  e.respondWith(
-    fetch(fetchReq)
-      .then(function(res) {
-        if (res && res.status === 200) {
-          var clone = res.clone();
-          caches.open(CACHE).then(function(cache) { cache.put(e.request, clone); });
-        }
-        return res;
-      })
-      .catch(function() {
-        return caches.match(e.request)
-          .then(function(cached) { return cached || caches.match('./app.html'); });
-      })
-  );
+  if (e.request.method !== 'GET') return;
+  var url = new URL(e.request.url);
+  if (url.hostname.endsWith('supabase.co')) return;            // datos: siempre red
+  if (CDN_HOSTS.indexOf(url.hostname) !== -1) {                // librería Supabase + fuentes
+    staleWhileRevalidate(e, CDN_CACHE, e.request.url);
+    return;
+  }
+  if (url.origin !== self.location.origin) return;
+  // Archivos propios: se ignora el ?query (list.html?id=…, app.js?v=…)
+  // para que cualquier lista abra desde el mismo list.html en caché.
+  staleWhileRevalidate(e, CACHE, url.origin + url.pathname);
 });

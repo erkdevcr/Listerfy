@@ -50,3 +50,60 @@ function timeAgo(dateStr) {
     return days + 'd ago';
   }
 }
+
+
+// =============================================
+// Caché local + helpers de red
+// Patrón "stale-while-revalidate": se pinta al instante lo guardado
+// y se refresca desde Supabase en segundo plano.
+// =============================================
+var LCache = {
+  P: 'lf_cache_',
+  get: function(k) { try { return JSON.parse(localStorage.getItem(this.P + k)); } catch(e) { return null; } },
+  set: function(k, v) {
+    var s;
+    try { s = JSON.stringify(v); localStorage.setItem(this.P + k, s); }
+    catch(e) {
+      // Sin espacio: soltar las listas cacheadas y reintentar una vez
+      try {
+        var self = this;
+        this.keys().forEach(function(x) { if (x.indexOf('list_') === 0 && x !== k) self.del(x); });
+        if (s) localStorage.setItem(this.P + k, s);
+      } catch(e2) {}
+    }
+  },
+  del: function(k) { try { localStorage.removeItem(this.P + k); } catch(e) {} },
+  keys: function() {
+    var out = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf(this.P) === 0) out.push(k.slice(this.P.length));
+      }
+    } catch(e) {}
+    return out;
+  },
+  clear: function() { var self = this; this.keys().forEach(function(k) { self.del(k); }); }
+};
+
+// Al cerrar sesión no debe quedar nada del usuario anterior
+db.auth.onAuthStateChange(function(event) { if (event === 'SIGNED_OUT') LCache.clear(); });
+
+// true si el error es de conexión (no un rechazo real del servidor)
+function isNetErr(e) {
+  return !!e && !e.code && /fetch|network|load failed/i.test(String(e.message || e));
+}
+
+// Trae todas las filas paginando de 1000 en 1000 (límite por defecto de Supabase).
+// build() debe devolver una consulta nueva cada vez.
+async function fetchAllRows(build) {
+  var out = [], from = 0, size = 1000;
+  while (true) {
+    var res = await build().range(from, from + size - 1);
+    if (res.error) return { data: null, error: res.error };
+    out = out.concat(res.data || []);
+    if (!res.data || res.data.length < size) break;
+    from += size;
+  }
+  return { data: out, error: null };
+}
