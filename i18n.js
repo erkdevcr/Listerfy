@@ -35,9 +35,8 @@ const i18n = {
     appearance: 'Apariencia', uiTheme: 'Tema', themeClassic: 'Clásico', themeAura: 'Aura',
     themeClassicHint: 'El de siempre', themeAuraHint: 'Vidrio sobre una imagen',
     accentColor: 'Color de acento', accentOriginal: 'Original', accentFromImage: 'De la imagen',
-    accentCustom: 'Elegir otro color', auraBg: 'Fondo', auraFern: 'Helecho', auraDesert: 'Desierto',
-    auraYourImg: 'Tu imagen', auraUpload: 'Subir…', auraChange: 'Cambiar imagen',
-    auraDarkHint: 'Aura siempre usa el modo oscuro', auraImgError: 'No se pudo usar esa imagen',
+    accentCustom: 'Elegir otro color',
+    auraDarkHint: 'Aura siempre usa el modo oscuro',
     fontXS: 'Mínimo', fontSmall: 'Pequeño', fontNormal: 'Normal', fontLarge: 'Grande', fontXL: 'Máximo',
     save: 'Guardar', saving: 'Guardando...', logout: 'Cerrar sesión',
     deleteAccount: 'darse de baja · eliminar cuenta',
@@ -105,9 +104,8 @@ const i18n = {
     appearance: 'Appearance', uiTheme: 'Theme', themeClassic: 'Classic', themeAura: 'Aura',
     themeClassicHint: 'The usual look', themeAuraHint: 'Glass over an image',
     accentColor: 'Accent color', accentOriginal: 'Original', accentFromImage: 'From the image',
-    accentCustom: 'Pick another color', auraBg: 'Background', auraFern: 'Fern', auraDesert: 'Desert',
-    auraYourImg: 'Your image', auraUpload: 'Upload…', auraChange: 'Change image',
-    auraDarkHint: 'Aura always uses dark mode', auraImgError: "Couldn't use that image",
+    accentCustom: 'Pick another color',
+    auraDarkHint: 'Aura always uses dark mode',
     fontXS: 'Minimum', fontSmall: 'Small', fontNormal: 'Normal', fontLarge: 'Large', fontXL: 'Maximum',
     save: 'Save', saving: 'Saving...', logout: 'Sign out',
     deleteAccount: 'unsubscribe · delete account',
@@ -164,28 +162,20 @@ function applyPrefs() {
 }
 
 // ═══════════════════════════════════════════════════════════
-// TEMAS — Clásico (principal) y Aura (secundario)
-//   localStorage 'uiTheme' : 'classic' | 'aura'
-//   localStorage 'accent'  : 'auto' | '#rrggbb'
-//     · Clásico + auto → verde original
-//     · Aura    + auto → color sacado de la imagen de fondo
-//   localStorage 'auraBg'  : 'fern' | 'desert' | 'custom'
-//   localStorage 'auraImg' : imagen propia (dataURL comprimido)
+// TEMAS — Aura (principal) y Clásico
+//   localStorage 'uiTheme' : 'aura' (por defecto) | 'classic'
+//   localStorage 'accent'  : '#rrggbb' (por defecto verde clásico) | 'auto'
+//     · 'auto' solo se ofrece en Aura: color sacado de la imagen de fondo
+//   Aura usa un único fondo: el helecho.
 // ═══════════════════════════════════════════════════════════
 var LF_DEFAULT_ACCENT = '#34b080';
 var LF_ACCENTS = ['#34b080', '#3b82f6', '#8b5cf6', '#ec4899', '#f97316', '#eab308', '#14b8a6', '#64748b'];
-var LF_AURA_BGS = [
-  { id: 'fern',   key: 'auraFern',   src: 'themes/aura-fern.jpg',   th: 'themes/aura-fern-thumb.jpg',   pos: 'center 40%' },
-  { id: 'desert', key: 'auraDesert', src: 'themes/aura-desert.jpg', th: 'themes/aura-desert-thumb.jpg', pos: 'center 78%' }
-];
+var LF_AURA_BG = { src: 'themes/aura-fern.jpg', th: 'themes/aura-fern-thumb.jpg', pos: 'center 40%' };
 function lfGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch(e) { return d; } }
 function lfSet(k, v) { try { localStorage.setItem(k, v); return true; } catch(e) { return false; } }
-function lfUiTheme() { return lfGet('uiTheme', 'classic') === 'aura' ? 'aura' : 'classic'; }
-function lfAuraBg() {
-  var id = lfGet('auraBg', 'fern');
-  if (id === 'custom') { var img = lfGet('auraImg', ''); if (img) return { id: 'custom', src: img, th: img, pos: 'center' }; }
-  return LF_AURA_BGS.find(function(b) { return b.id === id; }) || LF_AURA_BGS[0];
-}
+function lfUiTheme() { return lfGet('uiTheme', 'aura') === 'classic' ? 'classic' : 'aura'; }
+function lfAccent() { var a = lfGet('accent', LF_DEFAULT_ACCENT); return (a === 'auto' && lfUiTheme() !== 'aura') ? LF_DEFAULT_ACCENT : a; }
+function lfAuraBg() { return LF_AURA_BG; }
 
 function lfHexRgb(h) {
   h = String(h || '').replace('#', '');
@@ -264,7 +254,7 @@ function lfPalKey(src) { return 'lf_aurapal:' + src.length + ':' + src.slice(-40
 
 function lfApplyTheme() {
   var body = document.body; if (!body) return;
-  var ui = lfUiTheme(), accent = lfGet('accent', 'auto');
+  var ui = lfUiTheme(), accent = lfAccent();
   var chosen = accent !== 'auto' ? lfHexRgb(accent) : null;
   var isAura = ui === 'aura';
   body.classList.toggle('aura', isAura);
@@ -298,28 +288,6 @@ function lfApplyTheme() {
       if (lfUiTheme() === 'aura' && lfAuraBg().src === bg.src) put(p);
     });
   }
-}
-
-// Comprime una imagen elegida por el usuario para guardarla como fondo de Aura
-function lfCompressImage(file) {
-  return new Promise(function(res, rej) {
-    var url = URL.createObjectURL(file), im = new Image();
-    im.onload = function() {
-      try {
-        var out = '', steps = [[1600, 0.72], [1280, 0.66], [1024, 0.6], [800, 0.55]];
-        for (var i = 0; i < steps.length; i++) {
-          var k = Math.min(1, steps[i][0] / Math.max(im.width, im.height));
-          var c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-          out = c.toDataURL('image/jpeg', steps[i][1]);
-          if (out.length < 450000) break;
-        }
-        URL.revokeObjectURL(url); res(out);
-      } catch(e) { URL.revokeObjectURL(url); rej(e); }
-    };
-    im.onerror = function() { URL.revokeObjectURL(url); rej(new Error('img')); };
-    im.src = url;
-  });
 }
 
 applyPrefs();

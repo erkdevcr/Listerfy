@@ -459,15 +459,6 @@ select.input {
 .swatch.auto { background:conic-gradient(from 0deg, #34b080, #3b82f6, #8b5cf6, #ec4899, #f97316, #eab308, #34b080); }
 .swatch.custom { background:var(--bg-3); color:var(--text-2); font-size:20px; font-weight:400; overflow:hidden; }
 .swatch.custom input { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
-.aura-bgs { display:flex; gap:8px; flex-wrap:wrap; }
-.aura-bg {
-  width:84px; height:58px; border-radius:12px; border:2px solid transparent; cursor:pointer;
-  background-size:cover; background-position:center; background-color:var(--bg-3);
-  display:flex; align-items:flex-end; padding:5px 7px; color:#fff; font-family:var(--font);
-  font-size:11px; font-weight:700; text-shadow:0 1px 4px rgba(0,0,0,.7);
-}
-.aura-bg.active { border-color:var(--brand); }
-.aura-bg.up { align-items:center; justify-content:center; color:var(--text-2); text-shadow:none; border:2px dashed var(--border-2); }
 .pref-hint { font-size:var(--fs-xs); color:var(--text-3); font-weight:400; }
 
 /* ═══════════════════════════════════════════════════════════
@@ -549,3 +540,76 @@ body.aura .nav-badge { border-color:rgba(var(--au-deep),.9); }
 body.aura .modal-overlay { background:rgba(0,0,0,.4); }
 body.aura .empty-state h3 { color:#fff; }
 body.aura ::-webkit-scrollbar-thumb { background:rgba(255,255,255,.25); }
+
+/* ═══════════════════════════════════════════════════════════
+   ANIMACIONES — mismas curvas y tiempos que el Dashboard Pendientes
+   Se desactivan solas si el teléfono pide "reducir movimiento".
+   Ojo: en Aura no se anima la opacidad de un contenedor que tenga
+   tarjetas de vidrio dentro (rompe el desenfoque); el fundido va en
+   cada tarjeta.
+   ═══════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion:no-preference){
+  /* respuesta al tocar */
+  .btn,.fab,.add-pill-main,.nav-tab,.swatch,.theme-opt,.font-size-opt,.dropdown-item,.kebab-btn,.topbar-back,.action-bar-btn,.avatar-stack{
+    transition:transform .18s cubic-bezier(.2,.8,.2,1),background-color .2s,border-color .2s,box-shadow .25s,opacity .2s,color .2s}
+  .list-card,.item-row,.profile-row{transition:transform .16s cubic-bezier(.2,.8,.2,1),background-color .18s}
+  .btn:active,.add-pill-main:active,.swatch:active,.font-size-opt:active,.kebab-btn:active,.topbar-back:active,.action-bar-btn:active,.avatar-stack:active{transform:scale(.94)}
+  .fab:active{transform:scale(.9)}
+  .list-card:active,.theme-opt:active{transform:scale(.97)}
+  .item-row:active,.profile-row:active{transform:scale(.988)}
+  .nav-tab:active{transform:scale(.9)}
+  @media (hover:hover){
+    .list-card:hover{transform:translateY(-3px)}
+    .btn:hover,.fab:hover{transform:translateY(-1px)}
+  }
+  /* pestaña activa de la barra inferior: el ícono "salta" al entrar */
+  .nav-tab.active .nav-icon{animation:swPop .45s cubic-bezier(.3,1.6,.5,1)}
+
+  /* entrada de pantalla: las tarjetas suben en cascada */
+  .view-enter>.list-card,.view-enter>.profile-section,.view-enter>.empty-state{animation:riseIn .48s cubic-bezier(.2,.8,.2,1) both}
+  .view-enter>:nth-child(2){animation-delay:.05s}.view-enter>:nth-child(3){animation-delay:.1s}
+  .view-enter>:nth-child(4){animation-delay:.15s}.view-enter>:nth-child(n+5){animation-delay:.2s}
+  /* entrada de una lista: el panel sube y los artículos entran desde la izquierda */
+  .list-page.view-enter{animation:vRise .42s cubic-bezier(.2,.8,.2,1) both}
+  .list-page.view-enter>.item-row{animation:rowIn .38s cubic-bezier(.2,.8,.2,1) both}
+  .list-page.view-enter>.item-row:nth-child(2){animation-delay:.03s}
+  .list-page.view-enter>.item-row:nth-child(3){animation-delay:.06s}
+  .list-page.view-enter>.item-row:nth-child(4){animation-delay:.09s}
+  .list-page.view-enter>.item-row:nth-child(5){animation-delay:.12s}
+  .list-page.view-enter>.item-row:nth-child(6){animation-delay:.15s}
+  .list-page.view-enter>.item-row:nth-child(n+7){animation-delay:.18s}
+
+  /* artículo nuevo o que cambió de sección */
+  .item-row.anim-in{animation:rowIn .38s cubic-bezier(.2,.8,.2,1) both}
+  .item-row.anim-in .item-circle{animation:ckPop .3s ease-out}
+  .item-row.anim-strike .item-circle{animation:ckPop .3s ease-out}
+  /* borrar: se desliza a la izquierda y se cierra */
+  .item-row.leaving{pointer-events:none;overflow:hidden;animation:rowLeave .3s cubic-bezier(.4,0,.2,1) forwards}
+
+  /* ventanas, menús y avisos */
+  .modal-overlay:not(.hidden){animation:fadeIn .2s ease}
+  .modal-overlay.centered:not(.hidden) .modal{animation:popIn .3s cubic-bezier(.2,.9,.3,1.2)}
+  .modal-overlay:not(.centered):not(.hidden) .modal{animation:sheetUp .34s cubic-bezier(.2,.8,.2,1)}
+  .dropdown-menu:not(.hidden),.notif-panel:not(.hidden){animation:popIn .22s cubic-bezier(.2,.9,.3,1.2);transform-origin:top right}
+  .add-panel:not(.hidden){animation:popIn .26s cubic-bezier(.2,.9,.3,1.2);transform-origin:bottom center}
+  .action-bar:not(.hidden){animation:sheetUp .28s cubic-bezier(.2,.8,.2,1)}
+  .toast{animation:toastPop .35s cubic-bezier(.2,.9,.3,1.3)}
+  .theme-opt.active,.swatch.active{animation:popIn .35s cubic-bezier(.2,.9,.3,1.3)}
+  .fab,.add-pill{animation:popIn .45s .15s cubic-bezier(.2,.9,.3,1.3) both}
+}
+/* tachado: la línea roja se dibuja de izquierda a derecha */
+.item-name .nm{-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.item-name.struck .nm{background:linear-gradient(#ef4444,#ef4444) 0 58%/100% 2px no-repeat}
+@media (prefers-reduced-motion:no-preference){
+  .item-row.anim-strike .item-name.struck .nm{animation:strikeDraw .5s cubic-bezier(.6,0,.3,1) both}
+}
+@keyframes strikeDraw{from{background-size:0% 2px}to{background-size:100% 2px}}
+@keyframes swPop{0%{transform:scale(.4)}100%{transform:scale(1)}}
+@keyframes vRise{from{transform:translateY(16px)}to{transform:none}}
+@keyframes riseIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes popIn{from{opacity:0;transform:scale(.92) translateY(8px)}to{opacity:1;transform:none}}
+@keyframes rowIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+@keyframes ckPop{0%{transform:scale(.7)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes sheetUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes toastPop{from{opacity:0;transform:translateY(16px) scale(.95)}to{opacity:1;transform:none}}
+@keyframes rowLeave{0%{opacity:1;transform:none;max-height:120px}60%{opacity:0;transform:translateX(-40px);max-height:120px}100%{opacity:0;transform:translateX(-40px);max-height:0;padding-top:0;padding-bottom:0;border-bottom-width:0}}

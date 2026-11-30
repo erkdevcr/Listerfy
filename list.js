@@ -338,7 +338,17 @@ window.renderPage = function() {
       html += '</div>';
     }
   }
-  var el = document.getElementById('page-content'); if (el) el.innerHTML = html;
+  var el = document.getElementById('page-content');
+  if (el) {
+    if (!window._listAnimated && window.items.length) {
+      window._listAnimated = true;
+      el.classList.add('view-enter');
+      setTimeout(function() { el.classList.remove('view-enter'); }, 900);
+    }
+    el.innerHTML = html;
+  }
+  // Las marcas de animación (artículo nuevo / tachado) se usan una sola vez
+  if (window._anim) { clearTimeout(window._animTimer); window._animTimer = setTimeout(function() { window._anim = {}; }, 600); }
   saveListCache();
 };
 
@@ -347,14 +357,15 @@ window.renderItem = function(item) {
   var catIcon = (item.categories && item.categories.icon) ? item.categories.icon : '🛒';
   var circleClass = state === 'completed' ? 'state-completed' : (state === 'checked' ? 'state-checked' : '');
   var nameStyle = 'cursor:pointer;';
-  if (state === 'completed') nameStyle += 'text-decoration:line-through;text-decoration-color:#ef4444;text-decoration-thickness:2px;color:var(--completed-text);';
+  if (state === 'completed') nameStyle += 'color:var(--completed-text);';
+  var anim = (window._anim && window._anim[item.id]) ? ' anim-' + window._anim[item.id] : '';
   var selCls = window.selectedItemIds.indexOf(item.id) !== -1 ? ' selected' : '';
-  return '<div class="item-row' + selCls + '" id="row-' + item.id + '"' +
+  return '<div class="item-row' + selCls + anim + '" id="row-' + item.id + '"' +
     ' ontouchstart="startLongPress(\'' + item.id + '\',event)" ontouchend="cancelLongPress()" ontouchmove="cancelLongPress()"' +
     ' onmousedown="startLongPress(\'' + item.id + '\',event)" onmouseup="cancelLongPress()" onmouseleave="cancelLongPress()">' +
     '<div class="item-circle ' + circleClass + '" onclick="if(window._longPressFired){window._longPressFired=false;return;} window._multiSelectMode ? selectItem(\'' + item.id + '\') : cycleState(\'' + item.id + '\')" ></div>' +
-    '<span class="item-name" style="' + nameStyle + '" onclick="if(window._longPressFired){window._longPressFired=false;return;} window._multiSelectMode ? selectItem(\'' + item.id + '\') : cycleState(\'' + item.id + '\')">' +
-      esc(item.name) + (item.quantity ? ' <span style="color:var(--text-3);font-size:var(--fs-xs)">' + esc(item.quantity) + '</span>' : '') +
+    '<span class="item-name' + (state === 'completed' ? ' struck' : '') + '" style="' + nameStyle + '" onclick="if(window._longPressFired){window._longPressFired=false;return;} window._multiSelectMode ? selectItem(\'' + item.id + '\') : cycleState(\'' + item.id + '\')">' +
+      '<span class="nm">' + esc(item.name) + '</span>' + (item.quantity ? ' <span style="color:var(--text-3);font-size:var(--fs-xs)">' + esc(item.quantity) + '</span>' : '') +
     '</span>' +
     '<div class="item-cat-icon">' + catIcon + '</div>' +
     '</div>';
@@ -377,6 +388,8 @@ window.cycleState = function(id) {
     // Actualizar local inmediatamente
     item.item_state = next;
     item.is_checked = payload.is_checked;
+    window._anim = window._anim || {};
+    window._anim[id] = next === 'completed' ? 'strike' : 'in';
     item._localTs = ts;
     markLocal();
     window.renderPage();
@@ -462,6 +475,7 @@ window.addItem = function() {
   }
   // El id se genera aquí, así el artículo existe de inmediato en pantalla
   row.id = id;
+  window._anim = window._anim || {}; window._anim[id] = 'in';
   window.items.push(Object.assign({ is_checked: false, created_at: new Date().toISOString(), categories: catEmbed(catId) }, row));
   markLocal();
   window.renderPage();
@@ -483,7 +497,18 @@ window._pendingInserts = {};
 function afterInsert(id) { return window._pendingInserts[id] || Promise.resolve(); }
 
 // Borrado optimista: desaparece al instante; si no hay red queda en cola
-function removeItemsLocal(ids) {
+function removeItemsLocal(ids, animated) {
+  // Primero la fila se desliza (0,3 s) y después se borra de verdad
+  if (!animated) {
+    var rows = ids.map(function(id) { return document.getElementById('row-' + id); }).filter(Boolean);
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (rows.length && !reduce) {
+      markLocal();
+      rows.forEach(function(r) { r.classList.add('leaving'); });
+      setTimeout(function() { removeItemsLocal(ids, true); }, 300);
+      return;
+    }
+  }
   window.items = window.items.filter(function(i) { return ids.indexOf(i.id) === -1; });
   markLocal();
   window.renderPage();

@@ -222,7 +222,9 @@ window.renderLists = function(lists) {
     '</div>';
   }).join('');
   var el = document.getElementById('page-content');
-  if (el) el.innerHTML = '<div id="lists-container" style="padding-top:8px">' + html + '</div>';
+  // Animación de entrada solo en el primer pintado de la pantalla
+  var anim = !window._listsAnimated; window._listsAnimated = true;
+  if (el) el.innerHTML = '<div id="lists-container" class="' + (anim ? 'view-enter' : '') + '" style="padding-top:8px">' + html + '</div>';
 }
 
 window.goToList = function(id) {

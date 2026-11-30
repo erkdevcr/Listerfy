@@ -276,7 +276,12 @@ function renderProfile() {
   const trashSVG = `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="18" height="18"><path d="M4 6H20M16 6L15.7294 5.18807C15.4671 4.40125 15.3359 4.00784 15.0927 3.71698C14.8779 3.46013 14.6021 3.26132 14.2905 3.13878C13.9376 3 13.523 3 12.6936 3H11.3064C10.477 3 10.0624 3 9.70951 3.13878C9.39792 3.26132 9.12208 3.46013 8.90729 3.71698C8.66405 4.00784 8.53292 4.40125 8.27064 5.18807L8 6M18 6V16.2C18 17.8802 18 18.7202 17.673 19.362C17.3854 19.9265 16.9265 20.3854 16.362 20.673C15.7202 21 14.8802 21 13.2 21H10.8C9.11984 21 8.27976 21 7.63803 20.673C7.07354 20.3854 6.6146 19.9265 6.32698 19.362C6 18.7202 6 17.8802 6 16.2V6M14 10V17M10 10V17" stroke="var(--text-2)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const chevronSVG = `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="16" height="16"><path d="M9 18L15 12L9 6" stroke="var(--text-3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-  document.getElementById('page-content').innerHTML = `
+  const pc = document.getElementById('page-content');
+  if (!window._profAnimated) {
+    window._profAnimated = true; pc.classList.add('view-enter');
+    setTimeout(() => pc.classList.remove('view-enter'), 900);
+  }
+  pc.innerHTML = `
     <div class="profile-avatar-wrap">
       <div class="avatar-upload-wrap" onclick="showAvatarOptions()">
         <div id="profile-avatar-circle" class="profile-avatar-big" style="background:${avatarColor(name)}">${avatarInner}</div>
@@ -683,62 +688,39 @@ async function removeAvatar() {
   } catch(e) { showToast(t('errorGeneral'), 'error'); }
 }
 
-// ── Apariencia: tema, color de acento y fondo de Aura ──────────────
+// ── Apariencia: tema y color de acento ────────────────────────────
 function appearanceSection() {
   const ui = lfUiTheme();
-  const accent = lfGet('accent', 'auto');
-  const bg = lfGet('auraBg', 'fern');
-  const img = lfGet('auraImg', '');
-  const fern = LF_AURA_BGS[0];
+  const accent = lfAccent();
   const isCustom = accent !== 'auto' && LF_ACCENTS.indexOf(accent) === -1;
   const swatches =
-    `<button class="swatch auto ${accent==='auto'?'active':''}" onclick="setAccent('auto')" aria-label="${ui==='aura'?t('accentFromImage'):t('accentOriginal')}" title="${ui==='aura'?t('accentFromImage'):t('accentOriginal')}"></button>` +
-    LF_ACCENTS.map(c => `<button class="swatch ${accent===c?'active':''}" style="background:${c}" onclick="setAccent('${c}')" aria-label="${c}"></button>`).join('') +
-    `<label class="swatch custom ${isCustom?'active':''}" ${isCustom?`style="background:${esc(accent)}"`:''} title="${t('accentCustom')}" aria-label="${t('accentCustom')}">${isCustom?'':'+'}<input type="color" value="${isCustom?esc(accent):'#34b080'}" onchange="setAccent(this.value)"/></label>`;
-  const auraBgs = ui !== 'aura' ? '' : `
-      <div class="profile-row" style="cursor:default;flex-direction:column;align-items:flex-start;gap:10px">
-        <span class="profile-row-label">${t('auraBg')}</span>
-        <div class="aura-bgs">
-          ${LF_AURA_BGS.map(b => `<button class="aura-bg ${bg===b.id?'active':''}" style="background-image:url('${b.th}');background-position:${b.pos}" onclick="setAuraBg('${b.id}')">${t(b.key)}</button>`).join('')}
-          <button class="aura-bg ${img?'':'up'} ${bg==='custom'?'active':''}" ${img?`style="background-image:url('${img}')"`:''} onclick="${img?"setAuraBg('custom')":"pickAuraImg()"}">${img?t('auraYourImg'):t('auraUpload')}</button>
-        </div>
-        ${img?`<button class="btn btn-outline btn-sm" onclick="pickAuraImg()">${t('auraChange')}</button>`:''}
-        <input type="file" id="aura-file" accept="image/*" hidden onchange="onAuraImg(this)"/>
-      </div>`;
+    LF_ACCENTS.map(c => `<button class="swatch ${accent===c?'active':''}" style="background:${c}" onclick="setAccent('${c}')" aria-label="${c===LF_DEFAULT_ACCENT?t('accentOriginal'):c}" title="${c===LF_DEFAULT_ACCENT?t('accentOriginal'):''}"></button>`).join('') +
+    (ui === 'aura' ? `<button class="swatch auto ${accent==='auto'?'active':''}" onclick="setAccent('auto')" aria-label="${t('accentFromImage')}" title="${t('accentFromImage')}"></button>` : '') +
+    `<label class="swatch custom ${isCustom?'active':''}" ${isCustom?`style="background:${esc(accent)}"`:''} title="${t('accentCustom')}" aria-label="${t('accentCustom')}">${isCustom?'':'+'}<input type="color" value="${isCustom?esc(accent):LF_DEFAULT_ACCENT}" onchange="setAccent(this.value)"/></label>`;
   return `
     <div class="profile-section">
       <div class="profile-section-title">${t('appearance')}</div>
       <div class="profile-row" style="cursor:default;flex-direction:column;align-items:flex-start;gap:10px">
         <span class="profile-row-label">${t('uiTheme')}</span>
         <div class="theme-opts">
+          <button class="theme-opt ${ui==='aura'?'active':''}" onclick="setUiTheme('aura')">
+            <span class="theme-prev" style="background-image:url('${LF_AURA_BG.th}')"><i></i><i></i></span>
+            <span>${t('themeAura')}<br><small>${t('themeAuraHint')}</small></span>
+          </button>
           <button class="theme-opt ${ui==='classic'?'active':''}" onclick="setUiTheme('classic')">
             <span class="theme-prev classic"><i></i><i></i></span>
             <span>${t('themeClassic')}<br><small>${t('themeClassicHint')}</small></span>
-          </button>
-          <button class="theme-opt ${ui==='aura'?'active':''}" onclick="setUiTheme('aura')">
-            <span class="theme-prev" style="background-image:url('${fern.th}')"><i></i><i></i></span>
-            <span>${t('themeAura')}<br><small>${t('themeAuraHint')}</small></span>
           </button>
         </div>
       </div>
       <div class="profile-row" style="cursor:default;flex-direction:column;align-items:flex-start;gap:10px">
         <span class="profile-row-label">${t('accentColor')}</span>
         <div class="swatches">${swatches}</div>
-      </div>${auraBgs}
+      </div>
     </div>`;
 }
 function setUiTheme(v) { lfSet('uiTheme', v); applyPrefs(); renderProfile(); }
 function setAccent(v) { lfSet('accent', v); lfApplyTheme(); renderProfile(); }
-function setAuraBg(id) { lfSet('auraBg', id); lfApplyTheme(); renderProfile(); }
-function pickAuraImg() { const f = document.getElementById('aura-file'); if (f) f.click(); }
-function onAuraImg(input) {
-  const f = input.files && input.files[0]; input.value = '';
-  if (!f || !/^image\//.test(f.type)) return;
-  lfCompressImage(f).then(function(data) {
-    if (!lfSet('auraImg', data)) { showToast(t('auraImgError'), 'error'); return; }
-    lfSet('auraBg', 'custom'); lfApplyTheme(); renderProfile();
-  }).catch(function() { showToast(t('auraImgError'), 'error'); });
-}
 
 // ── Settings helpers ───────────────────────────────────────────────
 function toggleAwake(on) {

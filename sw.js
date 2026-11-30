@@ -5,7 +5,7 @@
 // Para publicar una actualización: cambia VERSION (cualquier valor nuevo).
 // Al detectar el cambio, el SW nuevo descarga todo fresco, toma el control
 // y la app se recarga sola una vez con la versión nueva.
-const VERSION = '2026-11-30.2';
+const VERSION = '2026-11-30.4';
 const CACHE = 'listerfy-' + VERSION;
 const CDN_CACHE = 'listerfy-cdn-v1';
 const OFFLINE = [
@@ -22,9 +22,7 @@ const OFFLINE = [
   './logo.svg',
   './manifest.json',
   './themes/aura-fern.jpg',
-  './themes/aura-desert.jpg',
   './themes/aura-fern-thumb.jpg',
-  './themes/aura-desert-thumb.jpg',
 ];
 const CDN_HOSTS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
