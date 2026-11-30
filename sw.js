@@ -2,8 +2,11 @@
 // Estrategia: "stale-while-revalidate" — responde al instante desde caché
 // y actualiza en segundo plano. (Antes era network-first: cada navegación
 // esperaba a la red aunque todo estuviera guardado.)
-// Tras publicar cambios, la versión nueva se ve en la SEGUNDA apertura.
-const CACHE = 'listerfy-v4';
+// Para publicar una actualización: cambia VERSION (cualquier valor nuevo).
+// Al detectar el cambio, el SW nuevo descarga todo fresco, toma el control
+// y la app se recarga sola una vez con la versión nueva.
+const VERSION = '2026-11-30.2';
+const CACHE = 'listerfy-' + VERSION;
 const CDN_CACHE = 'listerfy-cdn-v1';
 const OFFLINE = [
   './app.html',
@@ -29,7 +32,9 @@ self.addEventListener('install', function(e) {
   e.waitUntil(
     caches.open(CACHE).then(function(cache) {
       // Uno por uno: si un archivo falla no se pierde el resto
-      return Promise.all(OFFLINE.map(function(u) { return cache.add(u).catch(function() {}); }));
+      return Promise.all(OFFLINE.map(function(u) {
+        return cache.add(new Request(u, { cache: 'reload' })).catch(function() {});
+      }));
     })
   );
   self.skipWaiting();
@@ -51,7 +56,10 @@ function staleWhileRevalidate(e, cacheName, key) {
   e.respondWith(
     caches.open(cacheName).then(function(cache) {
       return cache.match(key).then(function(cached) {
-        var network = fetch(e.request).then(function(res) {
+        var req = e.request.url.indexOf(self.location.origin) === 0
+          ? new Request(e.request.url, { cache: 'no-cache', credentials: 'same-origin' })
+          : e.request;
+        var network = fetch(req).then(function(res) {
           if (res && (res.status === 200 || res.type === 'opaque')) cache.put(key, res.clone());
           return res;
         });

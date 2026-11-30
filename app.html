@@ -223,12 +223,7 @@
 <script src="app.js?v=11"></script>
 
 <script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", function() {
-    navigator.serviceWorker.register("./sw.js")
-      .catch(function(e) { console.log("SW error:", e); });
-  });
-}
+// Registro y actualización del service worker: ver lfRegisterSW() en i18n.js
 </script>
 </body>
 </html>

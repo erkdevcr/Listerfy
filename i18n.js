@@ -323,3 +323,32 @@ function lfCompressImage(file) {
 }
 
 applyPrefs();
+
+// ═══════════════════════════════════════════════════════════
+// SERVICE WORKER — registro + actualización automática
+// · Busca versión nueva al abrir y cada vez que la app vuelve
+//   a primer plano (una PWA instalada casi nunca se "recarga").
+// · Cuando el SW nuevo toma el control, recarga la página UNA vez
+//   para mostrar la versión nueva de inmediato.
+// ═══════════════════════════════════════════════════════════
+(function lfRegisterSW() {
+  if (!('serviceWorker' in navigator)) return;
+  var hadController = !!navigator.serviceWorker.controller;
+  var reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function() {
+    // Primera instalación (no había SW): no hace falta recargar
+    if (!hadController || reloaded) { hadController = true; return; }
+    reloaded = true;
+    // Si la lista guarda caché al salir, que lo haga antes de recargar
+    try { window.dispatchEvent(new Event('pagehide')); } catch(e) {}
+    location.reload();
+  });
+  function register() {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function(reg) {
+      var check = function() { reg.update().catch(function() {}); };
+      check();
+      document.addEventListener('visibilitychange', function() { if (!document.hidden) check(); });
+    }).catch(function(e) { console.log('SW error:', e); });
+  }
+  if (document.readyState === 'complete') register(); else window.addEventListener('load', register);
+})();
