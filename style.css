@@ -71,7 +71,7 @@ body {
 }
 
 .page { max-width:480px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column; background:var(--bg); }
-.page-content { flex:1; overflow-y:auto; padding-bottom:80px; }
+.page-content { flex:1; overflow-y:auto; padding-bottom:80px; overflow-anchor:none; }
 
 /* Topbar */
 .topbar {
@@ -218,6 +218,29 @@ body {
   transform:rotate(42deg) translate(-1px,-1px); display:block;
 }
 .item-name { flex:1; font-size:var(--fs-base); color:var(--text-1); font-weight:500; }
+
+.item-text-inner { position:relative; display:inline-block; }
+
+@keyframes strike-ltr {
+  from { transform:scaleX(0); }
+  to   { transform:scaleX(1); }
+}
+@keyframes unstrike-rtl {
+  from { transform:scaleX(1); }
+  to   { transform:scaleX(0); }
+}
+.item-text-inner.striking::after {
+  content:''; position:absolute; left:0; top:50%; margin-top:-1px;
+  width:100%; height:2px; background:#ef4444;
+  transform:scaleX(0); transform-origin:left;
+  animation:strike-ltr 0.2s ease forwards;
+}
+.item-text-inner.unstriking::after {
+  content:''; position:absolute; left:0; top:50%; margin-top:-1px;
+  width:100%; height:2px; background:#ef4444;
+  transform-origin:right;
+  animation:unstrike-rtl 0.2s ease forwards;
+}
 .item-row.state-completed .item-name {
   text-decoration:line-through; text-decoration-color:var(--strike-color);
   text-decoration-thickness:2px; color:var(--text-3);
@@ -246,11 +269,15 @@ body {
 .chevron.open { transform:rotate(180deg); }
 
 /* Bottom action bar (long press) */
+@keyframes slideUpActionBar {
+  from { opacity:0; transform:translateX(-50%) translateY(16px); }
+  to   { opacity:1; transform:translateX(-50%) translateY(0); }
+}
 .action-bar {
   position:fixed; bottom:0; left:50%; transform:translateX(-50%);
   width:min(480px, 100vw); background:var(--brand);
   display:flex; align-items:center; z-index:300;
-  animation:slideUpBar .15s ease;
+  animation:slideUpActionBar .15s ease;
 }
 .action-bar.hidden { display:none; }
 .action-bar-btn {
@@ -393,6 +420,17 @@ select.input {
 ::-webkit-scrollbar-thumb { background:var(--bg-4); border-radius:2px; }
 
 /* Animations */
+@keyframes item-fade-out { from{opacity:1} to{opacity:0} }
+.item-row.fading-out { animation:item-fade-out 0.32s ease forwards; }
+
+@keyframes icon-pop {
+  0%   { transform:scale(1.22); opacity:1; }
+  100% { transform:scale(2.0); opacity:0; }
+}
+.item-circle.icon-popping {
+  animation:icon-pop 0.28s ease-out forwards !important;
+}
+
 @keyframes fadeIn      { from{opacity:0} to{opacity:1} }
 @keyframes fadeScaleIn { from{opacity:0;transform:scale(.95)} to{opacity:1;transform:scale(1)} }
 @keyframes slideUpBar  { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:none} }
@@ -616,3 +654,35 @@ body.aura ::-webkit-scrollbar-thumb { background:rgba(255,255,255,.25); }
 @keyframes sheetUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 @keyframes toastPop{from{opacity:0;transform:translateY(16px) scale(.95)}to{opacity:1;transform:none}}
 @keyframes rowLeave{0%{opacity:1;transform:none;max-height:120px}60%{opacity:0;transform:translateX(-40px);max-height:120px}100%{opacity:0;transform:translateX(-40px);max-height:0;padding-top:0;padding-bottom:0;border-bottom-width:0}}
+/* cortina del modo "Solo marcados" en Aura: color de fondo del tema (en Aura --bg es transparente) */
+body.aura #mode-curtain { background:rgb(var(--au-deep, 16,22,15)) !important; }
+/* totales de precios en Aura: franja de vidrio oscuro en vez de negro sólido */
+body.aura .price-total { background:rgba(0,0,0,.28) !important; border-top:1px solid rgba(255,255,255,.08); border-bottom:1px solid rgba(255,255,255,.08); }
+/* tamaño de fuente: que los 5 botones quepan aunque la fuente sea más ancha */
+.font-size-opts { flex-wrap:wrap; }
+.font-size-opt { min-width:0; }
+
+/* ── Lista: botón "+" en el centro de la barra de abajo, saliendo por el borde ── */
+.bottom-nav .nav-fab-slot { flex:0 0 76px; position:relative; }
+.bottom-nav .nav-fab-slot .add-pill {
+  position:absolute; left:50%; top:0; right:auto; bottom:auto;
+  transform:translate(-50%,-50%); border-radius:var(--r-full); z-index:2;
+  box-shadow:0 6px 18px rgba(0,0,0,.35);
+}
+.bottom-nav .nav-fab-slot .add-pill.hidden { display:none; }
+.add-pill-main { width:58px; height:58px; padding:0; justify-content:center; border-radius:var(--r-full); }
+/* las otras pestañas de la lista, un poco más chicas para dejar sitio al "+" */
+.bottom-nav:has(.nav-fab-slot) .nav-tab { font-size:10px; padding:9px 0 12px; gap:2px; }
+.bottom-nav:has(.nav-fab-slot) .nav-icon svg { width:22px; height:22px; }
+/* poco espacio al final: lo justo para que la última fila no quede bajo la barra */
+.list-page { padding-bottom:96px; }
+body.aura .list-page { margin-bottom:96px; }
+/* "Limpiar tachados" y "Limpiar todo" a los lados, dejando el centro libre para el "+" */
+.clear-row { justify-content:space-between; gap:84px !important; }
+.clear-row .btn { flex:0 0 calc(50% - 42px); width:calc(50% - 42px); min-width:0; padding-left:10px; padding-right:10px; }
+.clear-row .btn:only-child { margin-left:auto; }
+/* el "+" se centra con transform, así que su animación de entrada va en el botón interior */
+.bottom-nav .nav-fab-slot .add-pill { animation:none !important; }
+@media (prefers-reduced-motion:no-preference){
+  .bottom-nav .nav-fab-slot .add-pill-main { animation:popIn .45s .15s cubic-bezier(.2,.9,.3,1.3) both; }
+}

@@ -24,7 +24,7 @@ const i18n = {
     confirmClearAll: '¿Seguro que quieres limpiar todo?',
     confirmClearCompleted: '¿Limpiar todos los tachados?', yes: 'Sí, limpiar',
     cancel: 'Cancelar', confirmDelete: '¿Eliminar este artículo?',
-    delete: 'Eliminar', edit: 'Editar', copy: 'Copiar', copyTo: 'Copiar a lista',
+    delete: 'Eliminar', edit: 'Editar', editCategory: 'Editar categoría', copy: 'Copiar', copyTo: 'Copiar a lista',
     selectList: 'Selecciona una lista', members: 'Miembros', invite: 'Compartir',
     inviteEmail: 'Correo a invitar', sendInvite: 'Enviar invitación',
     sending: 'Enviando...', inviteSent: 'Invitación enviada',
@@ -44,7 +44,7 @@ const i18n = {
     currentPassword: 'Contraseña actual', addCategory: 'Nueva categoría',
     categoryName: 'Nombre', categoryIcon: 'Emoji', newItems: 'NUEVOS',
     errorGeneral: 'Algo salió mal. Intenta de nuevo.',
-    selected1: 'seleccionado', selectedN: 'seleccionados',
+    selected1: 'Seleccionado', selectedN: 'Seleccionados',
     you: 'tú', noMembers: 'Sin participantes',
     account: 'Cuenta', preferences: 'Preferencias', listCopy: '(copia)',
     deleteAccountConfirm: '¿Eliminar tu cuenta permanentemente?\n\nEsto borrará tu cuenta y todas tus listas. Esta acción no se puede deshacer.',
@@ -53,6 +53,22 @@ const i18n = {
     deleteAccountCancelled: 'Cancelado. Debes escribir exactamente ELIMINAR.',
     screenAwake: 'Pantalla siempre encendida',
     screenAwakeHint: 'Evita que la pantalla se apague al ver una lista',
+    prices: 'Precios',
+    price: 'Precio',
+    totalAll: 'Total',
+    totalUnchecked: 'Por comprar',
+    totalChecked: 'Seleccionados',
+    shoppingMode: 'Solo marcados',
+    shoppingModeExit: 'Ver lista',
+    shoppingModeEmpty: 'Aún no has marcado artículos',
+    sortAlpha: 'Alfabético',
+    sortByCategory: 'Por categoría',
+    uncategorized: 'Sin categoría',
+    installApp: 'Instalar app',
+    installHint: 'Añade Listerfy a tu pantalla de inicio',
+    install: 'Instalar',
+    installing: 'Instalando...',
+    installSuccess: '¡Lista! Ya está en tu pantalla de inicio',
     // Papelera
     trash: 'Papelera',
     trashEmpty: 'La papelera está vacía',
@@ -93,7 +109,7 @@ const i18n = {
     confirmClearAll: 'Are you sure you want to clear everything?',
     confirmClearCompleted: 'Clear all completed items?', yes: 'Yes, clear',
     cancel: 'Cancel', confirmDelete: 'Delete this item?',
-    delete: 'Delete', edit: 'Edit', copy: 'Copy', copyTo: 'Copy to list',
+    delete: 'Delete', edit: 'Edit', editCategory: 'Edit category', copy: 'Copy', copyTo: 'Copy to list',
     selectList: 'Select a list', members: 'Members', invite: 'Share',
     inviteEmail: 'Email to invite', sendInvite: 'Send invitation',
     sending: 'Sending...', inviteSent: 'Invitation sent',
@@ -113,7 +129,7 @@ const i18n = {
     currentPassword: 'Current password', addCategory: 'New category',
     categoryName: 'Name', categoryIcon: 'Emoji', newItems: 'NEW',
     errorGeneral: 'Something went wrong. Please try again.',
-    selected1: 'selected', selectedN: 'selected',
+    selected1: 'Selected', selectedN: 'Selected',
     you: 'you', noMembers: 'No participants',
     account: 'Account', preferences: 'Preferences', listCopy: '(copy)',
     deleteAccountConfirm: 'Permanently delete your account?\n\nThis will delete your account and all your lists. This action cannot be undone.',
@@ -122,6 +138,22 @@ const i18n = {
     deleteAccountCancelled: 'Cancelled. You must type exactly DELETE.',
     screenAwake: 'Keep screen on',
     screenAwakeHint: 'Prevents screen from turning off while viewing a list',
+    prices: 'Prices',
+    price: 'Price',
+    totalAll: 'Total',
+    totalUnchecked: 'To buy',
+    totalChecked: 'Selected',
+    shoppingMode: 'Only checked',
+    shoppingModeExit: 'View list',
+    shoppingModeEmpty: 'No items checked yet',
+    sortAlpha: 'Alphabetical',
+    sortByCategory: 'By category',
+    uncategorized: 'Uncategorized',
+    installApp: 'Install app',
+    installHint: 'Add Listerfy to your home screen',
+    install: 'Install',
+    installing: 'Installing...',
+    installSuccess: 'Done! It\'s now on your home screen',
     // Trash
     trash: 'Trash',
     trashEmpty: 'Trash is empty',
@@ -320,3 +352,91 @@ applyPrefs();
   }
   if (document.readyState === 'complete') register(); else window.addEventListener('load', register);
 })();
+
+applyTranslations();
+
+// PWA install prompt
+window.isPWAInstalled = function() {
+  return window.matchMedia('(display-mode: standalone)').matches ||
+         window.navigator.standalone === true ||
+         localStorage.getItem('pwaInstalled') === '1';
+};
+window._installPrompt = null;
+window.addEventListener('beforeinstallprompt', function(e) {
+  e.preventDefault();
+  if (window.isPWAInstalled()) return;
+  window._installPrompt = e;
+  document.dispatchEvent(new CustomEvent('installpromptready'));
+});
+window.addEventListener('appinstalled', function() {
+  localStorage.setItem('pwaInstalled', '1');
+  window._installPrompt = null;
+  var b = document.getElementById('pwa-banner'); if (b) b.style.display = 'none';
+  var r = document.getElementById('profile-install-row'); if (r) r.style.display = 'none';
+});
+window.installPWA = function() {
+  if (!window._installPrompt) return;
+  var logoPath = 'M154.2,211.57c-35.21-34.4-68.39-71.02-103.88-105.16l96.8,173.21c5.26,9.01,18.37,10.12,25.07,2.13L377.87,9.71c-.29,2.45-1.62,4.98-2.6,7.27-12.8,30.03-27.84,59.22-40.8,89.19,28.97,70.14,9.77,151.17-47.84,200.13-82.99,70.53-209.83,47.79,-263.68-46.2C-24.9,176.57,4.67,70.26,87.56,22.79,163.68-20.82,262.52-.2,313.73,70.67l-154.51,144.37c-2.46,1.18-3.6-2.07-5.03-3.47Z';
+  var overlay = document.createElement('div');
+  overlay.id = 'pwa-installing-overlay';
+  overlay.style.cssText = 'position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px';
+  overlay.innerHTML =
+    '<div class="spinner spinner-brand">' +
+      '<svg viewBox="0 0 377.87 347.58" xmlns="http://www.w3.org/2000/svg" width="64" height="64" style="fill:var(--brand)">' +
+        '<path d="' + logoPath + '"/></svg></div>' +
+    '<div id="pwa-install-status" style="font-size:var(--fs-base);font-weight:700;color:var(--text-2);text-align:center;padding:0 40px">' + t('installing') + '</div>';
+  document.body.appendChild(overlay);
+
+  var _installAccepted = false;
+  var _installSuccessShown = false;
+  var _installStart = null;
+
+  function showInstallSuccess() {
+    if (_installSuccessShown) return;
+    _installSuccessShown = true;
+    var status = document.getElementById('pwa-install-status');
+    if (status) status.textContent = t('installSuccess');
+    var spinner = overlay.querySelector('.spinner');
+    if (spinner) {
+      spinner.classList.remove('spinner-brand');
+      spinner.innerHTML = '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="64" height="64">' +
+        '<circle cx="12" cy="12" r="10" style="stroke:var(--brand)" stroke-width="1.8"/>' +
+        '<path d="M7 12l3.5 3.5L17 8" style="stroke:var(--brand)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    }
+    setTimeout(function() {
+      overlay.style.transition = 'opacity .35s ease';
+      overlay.style.opacity = '0';
+      setTimeout(function() {
+        overlay.remove();
+        var b = document.getElementById('pwa-banner'); if (b) b.style.display = 'none';
+        var r = document.getElementById('profile-install-row'); if (r) r.style.display = 'none';
+      }, 350);
+    }, 2500);
+  }
+
+  // appinstalled fires when Chrome finishes — show success but respect 7s minimum
+  window.addEventListener('appinstalled', function() {
+    if (!_installAccepted) return;
+    var elapsed = _installStart ? Date.now() - _installStart : 7000;
+    setTimeout(showInstallSuccess, Math.max(0, 7000 - elapsed));
+  }, { once: true });
+
+  window._installPrompt.prompt();
+  window._installPrompt.userChoice.then(function(choice) {
+    window._installPrompt = null;
+    if (choice.outcome === 'accepted') {
+      _installAccepted = true;
+      _installStart = Date.now();
+      localStorage.setItem('pwaInstalled', '1');
+      // Fallback: show success after 10s if appinstalled never fires
+      setTimeout(showInstallSuccess, 10000);
+    } else {
+      overlay.remove();
+    }
+  });
+};
+window.dismissPWABanner = function() {
+  localStorage.setItem('pwaBannerDismissed', '1');
+  var b = document.getElementById('pwa-banner'); if (b) b.style.display = 'none';
+  var f = document.querySelector('.fab'); if (f) f.style.display = '';
+};

@@ -362,7 +362,8 @@ window.loadNotifications = function() {
   db.from('notifications').select('*').eq('user_id', currentUser.id).eq('is_read', false)
     .order('created_at', { ascending: false }).limit(20).then(function(res) {
     var notifs = res.data || [];
-    updateNotifBadge(notifs.filter(function(n){ return !n.is_read; }).length);
+    var unreadCount = notifs.filter(function(n){ return !n.is_read; }).length;
+    updateNotifBadge(unreadCount);
     var list = document.getElementById('notif-list');
     if (!list) return;
     if (!notifs.length) {
