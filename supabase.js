@@ -107,3 +107,25 @@ async function fetchAllRows(build) {
   }
   return { data: out, error: null };
 }
+
+// =============================================
+// Artículos siempre en minúscula (incluida la inicial)
+// Los que ya existían con mayúsculas —o los que agregue alguien con una
+// versión vieja de la app— se corrigen al cargarlos: en pantalla y en Supabase.
+// =============================================
+function lfLowerName(v) { v = String(v == null ? '' : v); try { return v.toLocaleLowerCase('es'); } catch(e) { return v.toLowerCase(); } }
+var _lfFixedNames = {};
+function lfFixItemNames(items) {
+  (items || []).forEach(function(i) {
+    if (!i || typeof i.name !== 'string') return;
+    var low = lfLowerName(i.name);
+    if (low === i.name) return;
+    i.name = low;
+    if (!i.id || _lfFixedNames[i.id]) return;
+    _lfFixedNames[i.id] = true;
+    db.from('items').update({ name: low }).eq('id', i.id).then(function(r) {
+      if (r && r.error) delete _lfFixedNames[i.id];   // se reintenta en la próxima carga
+    });
+  });
+  return items;
+}

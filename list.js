@@ -254,7 +254,7 @@ window.loadAll = function() {
     var cats = results[1].data || [];
     if (cats.length) { window.categories = cats; LCache.set('cats', cats); }
     var members = results[2].data || window.members;
-    var items = results[3].data ? mergeWithLocal(results[3].data) : window.items;
+    var items = results[3].data ? mergeWithLocal(lfFixItemNames(results[3].data)) : window.items;
     applyListData(list, cats, members, items);
     saveListCacheNow();
     var pb = document.getElementById('btn-prices-nav'); if (pb) pb.classList.toggle('active', window._showPrices);
@@ -1202,7 +1202,7 @@ function reloadItemsFromDB() {
     // Hubo un cambio local mientras viajaba la consulta: esta respuesta ya es vieja
     if (seq !== window._localSeq || window._localChange) { scheduleReload(1500); return; }
     // Merge con cambios locales pendientes (offline sync)
-    var merged = mergeWithLocal(r.data);
+    var merged = mergeWithLocal(lfFixItemNames(r.data));
     // Detecta cambios de estado, nombre, cantidad y categoría (antes solo estado)
     if (itemsSig(merged) !== itemsSig(window.items)) { window.items = merged; window.renderPage(); }
     // Si hay ops pendientes, intentar enviarlas
@@ -1247,7 +1247,7 @@ document.addEventListener('langchange', function() { window.renderCatOptions('it
   if (cached && cached.uid && cached.list) {
     window.currentUser = { id: cached.uid };
     window.categories = LCache.get('cats') || [];
-    applyListData(cached.list, window.categories, cached.members || [], mergeWithLocal(cached.items || []));
+    applyListData(cached.list, window.categories, cached.members || [], mergeWithLocal(lfFixItemNames(cached.items || [])));
   }
   requireAuth().then(function(user) {
     if (!user) return;

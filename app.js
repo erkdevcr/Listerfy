@@ -117,6 +117,7 @@ window.loadLists = function() {
       if (r[1].error) console.error('loadLists members:', r[1].error);
       var byItems = {}, byMembers = {};
       ids.forEach(function(id) { byItems[id] = []; byMembers[id] = []; });
+      lfFixItemNames(r[0].data);
       (r[0].data || []).forEach(function(i) { if (byItems[i.list_id]) byItems[i.list_id].push(i); });
       (r[1].data || []).forEach(function(m) { if (byMembers[m.list_id]) byMembers[m.list_id].push(m); });
       var enriched = lists.map(function(l) {
