@@ -335,13 +335,36 @@ applyPrefs();
   if (!('serviceWorker' in navigator)) return;
   var hadController = !!navigator.serviceWorker.controller;
   var reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', function() {
-    // Primera instalación (no había SW): no hace falta recargar
-    if (!hadController || reloaded) { hadController = true; return; }
+  // ¿Es buen momento para recargar? (como en Savart: nunca interrumpir al usuario)
+  // No, si hay una ventana abierta (agregar, editar, categoría…), un menú,
+  // artículos seleccionados, o el cursor está en un campo de texto.
+  function safeToReload() {
+    if (document.hidden) return false;
+    if (document.querySelector('.modal-overlay:not(.hidden), .dropdown-menu:not(.hidden), .notif-panel:not(.hidden)')) return false;
+    if (window.selectedItemIds && window.selectedItemIds.length) return false;
+    var a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;
+    return true;
+  }
+  var pendingTimer = null;
+  function doReload() {
+    if (reloaded) return;
     reloaded = true;
+    clearInterval(pendingTimer);
     // Si la lista guarda caché al salir, que lo haga antes de recargar
     try { window.dispatchEvent(new Event('pagehide')); } catch(e) {}
     location.reload();
+  }
+  function reloadWhenSafe() {
+    if (safeToReload()) { doReload(); return; }
+    // Esperar: se revisa cada segundo y al volver a la app; recarga apenas se cierre la ventana
+    if (pendingTimer) return;
+    pendingTimer = setInterval(function() { if (safeToReload()) doReload(); }, 1000);
+  }
+  navigator.serviceWorker.addEventListener('controllerchange', function() {
+    // Primera instalación (no había SW): no hace falta recargar
+    if (!hadController || reloaded) { hadController = true; return; }
+    reloadWhenSafe();
   });
   function register() {
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function(reg) {
