@@ -36,7 +36,7 @@ const i18n = {
     themeClassicHint: 'El de siempre', themeAuraHint: 'Vidrio sobre una imagen',
     accentColor: 'Color de acento', accentOriginal: 'Original', accentFromImage: 'De la imagen',
     accentCustom: 'Elegir otro color',
-    auraDarkHint: 'Aura siempre usa el modo oscuro',
+    auraDarkHint: 'Aura siempre usa el modo oscuro', auraBg: 'Fondo', auraGlass: 'Vidrio',
     fontXS: 'Mínimo', fontSmall: 'Pequeño', fontNormal: 'Normal', fontLarge: 'Grande', fontXL: 'Máximo',
     save: 'Guardar', saving: 'Guardando...', logout: 'Cerrar sesión',
     deleteAccount: 'darse de baja · eliminar cuenta',
@@ -121,7 +121,7 @@ const i18n = {
     themeClassicHint: 'The usual look', themeAuraHint: 'Glass over an image',
     accentColor: 'Accent color', accentOriginal: 'Original', accentFromImage: 'From the image',
     accentCustom: 'Pick another color',
-    auraDarkHint: 'Aura always uses dark mode',
+    auraDarkHint: 'Aura always uses dark mode', auraBg: 'Background', auraGlass: 'Glass',
     fontXS: 'Minimum', fontSmall: 'Small', fontNormal: 'Normal', fontLarge: 'Large', fontXL: 'Maximum',
     save: 'Save', saving: 'Saving...', logout: 'Sign out',
     deleteAccount: 'unsubscribe · delete account',
@@ -191,6 +191,7 @@ function applyPrefs() {
   document.body.classList.remove('font-xs','font-small','font-normal','font-large','font-xl');
   document.body.classList.add('font-' + fontSize);
   lfApplyTheme();
+  lfSaveBoot();
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -202,12 +203,57 @@ function applyPrefs() {
 // ═══════════════════════════════════════════════════════════
 var LF_DEFAULT_ACCENT = '#34b080';
 var LF_ACCENTS = ['#34b080', '#3b82f6', '#8b5cf6', '#ec4899', '#f97316', '#eab308', '#14b8a6', '#64748b'];
-var LF_AURA_BG = { src: 'themes/aura-fern.jpg', th: 'themes/aura-fern-thumb.jpg', pos: 'center 40%' };
+// Fondos de Aura (traídos de Savart + el helecho original de Listerfy).
+// La paleta de cada uno va precalculada: acento (acc), tinte del vidrio (tint),
+// fondo profundo (deep) y sombra encima de la foto (ov).
+var LF_AURA_BGS = [
+  { id: 'fern', es: 'Helecho', en: 'Fern', pos: 'center 40%', acc: '206,243,94', tint: '52,63,39', deep: '28,34,22', ov: 0.12 },
+  { id: 'duna', es: 'Duna dorada', en: 'Golden dune', pos: 'center 30%', acc: '225,159,112', tint: '70,48,32', deep: '37,27,19', ov: 0.12 },
+  { id: 'sahara', es: 'Sahara', en: 'Sahara', pos: 'center 70%', acc: '245,155,91', tint: '45,44,58', deep: '25,25,31', ov: 0.12 },
+  { id: 'ocre', es: 'Dunas ocre', en: 'Ochre dunes', pos: 'center 55%', acc: '224,178,112', tint: '65,51,37', deep: '35,28,21', ov: 0.19 },
+  { id: 'crepusculo', es: 'Crepúsculo', en: 'Twilight', pos: 'center 60%', acc: '95,156,241', tint: '43,47,59', deep: '24,26,32', ov: 0.12 },
+  { id: 'helechos', es: 'Helechos', en: 'Ferns', pos: 'center', acc: '115,222,159', tint: '47,57,45', deep: '26,31,25', ov: 0.12 },
+  { id: 'follaje', es: 'Follaje', en: 'Foliage', pos: 'center', acc: '90,246,207', tint: '25,77,58', deep: '15,41,31', ov: 0.12 },
+  { id: 'hojas', es: 'Hojas', en: 'Leaves', pos: 'center', acc: '177,222,115', tint: '51,55,47', deep: '28,30,26', ov: 0.12 },
+  { id: 'planta', es: 'Planta', en: 'Plant', pos: 'center', acc: '177,222,115', tint: '54,55,47', deep: '29,30,26', ov: 0.12 },
+  { id: 'musgo', es: 'Musgo', en: 'Moss', pos: 'center', acc: '159,222,115', tint: '46,56,47', deep: '26,30,26', ov: 0.12 },
+  { id: 'arena', es: 'Arena', en: 'Sand', pos: 'center', acc: '205,210,222', tint: '43,46,59', deep: '24,26,32', ov: 0.12 },
+  { id: 'agua', es: 'Agua oscura', en: 'Dark water', pos: 'center', acc: '205,210,220', tint: '54,51,48', deep: '30,28,26', ov: 0.12 },
+  { id: 'remolinos', es: 'Remolinos', en: 'Ripples', pos: 'center', acc: '210,215,225', tint: '51,51,51', deep: '28,28,28', ov: 0.12 },
+  { id: 'humo-azul', es: 'Humo azul', en: 'Blue smoke', pos: 'center', acc: '101,180,236', tint: '32,53,70', deep: '19,29,37', ov: 0.12 },
+  { id: 'humo', es: 'Humo blanco', en: 'White smoke', pos: 'center', acc: '220,220,228', tint: '53,50,49', deep: '29,28,27', ov: 0.12 },
+  { id: 'via-lactea', es: 'Vía láctea', en: 'Milky Way', pos: 'center 40%', acc: '91,181,246', tint: '25,55,77', deep: '15,30,41', ov: 0.12 },
+  { id: 'luna', es: 'Luna', en: 'Moon', pos: 'center 40%', acc: '236,200,120', tint: '47,54,55', deep: '26,29,30', ov: 0.12 },
+  { id: 'estrellas', es: 'Estrellas', en: 'Stars', pos: 'center', acc: '107,158,230', tint: '30,48,72', deep: '18,27,38', ov: 0.12 },
+  { id: 'lago', es: 'Lago', en: 'Lake', pos: 'center 55%', acc: '115,159,222', tint: '41,49,61', deep: '23,27,33', ov: 0.12 },
+  { id: 'seaclouds', es: 'Mar de nubes', en: 'Sea of clouds', pos: 'center 62%', acc: '91,181,246', tint: '35,55,67', deep: '20,30,36', ov: 0.36 },
+  { id: 'dawn', es: 'Amanecer', en: 'Dawn', pos: 'center 65%', acc: '230,117,106', tint: '55,47,49', deep: '30,26,27', ov: 0.3 },
+  { id: 'peaks', es: 'Cumbres', en: 'Peaks', pos: 'center 70%', acc: '115,141,222', tint: '50,50,52', deep: '28,28,28', ov: 0.15 },
+  { id: 'atardecer', es: 'Atardecer', en: 'Sunset', pos: 'center 70%', acc: '246,155,90', tint: '61,41,47', deep: '33,23,26', ov: 0.23 },
+  { id: 'aurora', es: 'Aurora', en: 'Aurora', pos: 'center 40%', acc: '90,181,246', tint: '25,55,77', deep: '15,30,41', ov: 0.12 },
+];
+// Intensidad del vidrio: a = opacidad del tinte, b = desenfoque (px)
+var LF_AURA_GLASS = [
+  { id: 'clear',  es: 'Claro',  en: 'Clear',  a: 0.12, b: 10 },
+  { id: 'light',  es: 'Ligero', en: 'Light',  a: 0.24, b: 18 },
+  { id: 'medium', es: 'Medio',  en: 'Medium', a: 0.36, b: 26 },
+  { id: 'thick',  es: 'Espeso', en: 'Thick',  a: 0.48, b: 34 },
+  { id: 'dense',  es: 'Denso',  en: 'Dense',  a: 0.60, b: 42 }
+];
+function lfBgSrc(b) { return 'themes/' + b.id + '.webp'; }
+function lfBgThumb(b) { return 'themes/' + b.id + '-thumb.webp'; }
 function lfGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch(e) { return d; } }
 function lfSet(k, v) { try { localStorage.setItem(k, v); return true; } catch(e) { return false; } }
 function lfUiTheme() { return lfGet('uiTheme', 'aura') === 'classic' ? 'classic' : 'aura'; }
 function lfAccent() { var a = lfGet('accent', LF_DEFAULT_ACCENT); return (a === 'auto' && lfUiTheme() !== 'aura') ? LF_DEFAULT_ACCENT : a; }
-function lfAuraBg() { return LF_AURA_BG; }
+function lfAuraBg() {
+  var id = lfGet('auraBg', 'fern');
+  return LF_AURA_BGS.find(function(b) { return b.id === id; }) || LF_AURA_BGS[0];
+}
+function lfAuraGlass() {
+  var id = lfGet('auraGlass', 'medium');
+  return LF_AURA_GLASS.find(function(g) { return g.id === id; }) || LF_AURA_GLASS[2];
+}
 
 function lfHexRgb(h) {
   h = String(h || '').replace('#', '');
@@ -251,39 +297,8 @@ function lfSetAccent(rgb) {
   if (meta) meta.setAttribute('content', '#' + rgb.map(function(v) { return ('0' + v.toString(16)).slice(-2); }).join(''));
 }
 
-// Paleta de una imagen: tinte medio del vidrio, acento vivo y luminosidad
-function lfAuraPalette(src) {
-  return new Promise(function(res) {
-    var im = new Image();
-    im.onload = function() {
-      try {
-        var W = 72, H = Math.max(24, Math.round(72 * im.height / im.width));
-        var c = document.createElement('canvas'); c.width = W; c.height = H;
-        var x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, W, H);
-        var d = x.getImageData(0, 0, W, H).data;
-        var R = 0, G = 0, B = 0, n = 0, L = 0, bins = [];
-        for (var k = 0; k < 36; k++) bins.push({ w: 0, s: 0 });
-        for (var i = 0; i < d.length; i += 4) {
-          var r = d[i], g = d[i + 1], b = d[i + 2]; R += r; G += g; B += b; n++;
-          var hsl = lfRgbHsl(r, g, b); L += hsl[2];
-          var w = hsl[1] * hsl[1] * (1 - Math.abs(hsl[2] - 0.5) * 1.6);
-          if (w > 0) { var bi = Math.floor(hsl[0] / 10) % 36; bins[bi].w += w; bins[bi].s += hsl[1] * w; }
-        }
-        R /= n; G /= n; B /= n; L /= n;
-        var sm = function(i) { return bins[i].w + (bins[(i + 35) % 36].w + bins[(i + 1) % 36].w) * 0.5; };
-        var best = 0; for (var j = 1; j < 36; j++) if (sm(j) > sm(best)) best = j;
-        var sat = bins[best].w ? bins[best].s / bins[best].w : 0.4;
-        var acc = lfHslRgb(best * 10 + 5, Math.min(0.9, Math.max(0.62, sat + 0.22)), 0.66);
-        var t = lfRgbHsl(R, G, B);
-        res({ acc: acc, tint: lfHslRgb(t[0], Math.min(0.5, t[1] * 0.9), 0.20), deep: lfHslRgb(t[0], Math.min(0.45, t[1] * 0.8), 0.11), lum: L });
-      } catch(e) { res(null); }
-    };
-    im.onerror = function() { res(null); };
-    im.src = src;
-  });
-}
-function lfPalKey(src) { return 'lf_aurapal:' + src.length + ':' + src.slice(-40); }
 
+var LF_AURA_PROPS = ['--bgimg', '--au-pos', '--au-acc', '--au-tint', '--au-deep', '--au-ov', '--au-ta', '--au-gb'];
 function lfApplyTheme() {
   var body = document.body; if (!body) return;
   var ui = lfUiTheme(), accent = lfAccent();
@@ -292,34 +307,35 @@ function lfApplyTheme() {
   body.classList.toggle('aura', isAura);
   document.documentElement.classList.toggle('aura-on', isAura);
   if (isAura) body.classList.remove('light');   // Aura es siempre oscuro
-  ['--bgimg', '--au-pos', '--au-acc', '--au-tint', '--au-deep', '--au-ov'].forEach(function(p) { if (!isAura) body.style.removeProperty(p); });
-
-  if (!isAura) { lfSetAccent(chosen || lfHexRgb(LF_DEFAULT_ACCENT)); return; }
-
-  var bg = lfAuraBg();
-  body.style.setProperty('--bgimg', 'url("' + bg.src + '")');
+  if (!isAura) {
+    LF_AURA_PROPS.forEach(function(p) { body.style.removeProperty(p); });
+    lfSetAccent(chosen || lfHexRgb(LF_DEFAULT_ACCENT));
+    lfSaveBoot();
+    return;
+  }
+  var bg = lfAuraBg(), gl = lfAuraGlass();
+  body.style.setProperty('--bgimg', 'url("' + lfBgSrc(bg) + '")');
   body.style.setProperty('--au-pos', bg.pos);
-  function put(p) {
-    if (!p) { lfSetAccent(chosen || [181, 224, 106]); return; }
-    var c = function(a) { return a.join(','); };
-    body.style.setProperty('--au-acc', c(p.acc));
-    body.style.setProperty('--au-tint', c(p.tint));
-    body.style.setProperty('--au-deep', c(p.deep));
-    document.documentElement.style.setProperty('--au-deep', c(p.deep));
-    // fondo muy claro → más sombra encima para que el texto blanco se lea
-    body.style.setProperty('--au-ov', Math.max(0.12, Math.min(0.5, 0.12 + (p.lum - 0.3) * 0.9)).toFixed(2));
-    lfSetAccent(chosen || p.acc);
-  }
-  var key = lfPalKey(bg.src), pal = null;
-  try { pal = JSON.parse(localStorage.getItem(key)); } catch(e) {}
-  put(pal);
-  if (!pal) {
-    lfAuraPalette(bg.src).then(function(p) {
-      if (!p) return;
-      lfSet(key, JSON.stringify(p));
-      if (lfUiTheme() === 'aura' && lfAuraBg().src === bg.src) put(p);
-    });
-  }
+  body.style.setProperty('--au-acc', bg.acc);
+  body.style.setProperty('--au-tint', bg.tint);
+  body.style.setProperty('--au-deep', bg.deep);
+  body.style.setProperty('--au-ov', String(bg.ov));
+  body.style.setProperty('--au-ta', String(gl.a));
+  body.style.setProperty('--au-gb', gl.b + 'px');
+  document.documentElement.style.setProperty('--au-deep', bg.deep);
+  lfSetAccent(chosen || bg.acc.split(',').map(Number));
+  lfSaveBoot();
+}
+
+// Arranque sin parpadeo: se guarda una "foto" de clases y variables del tema,
+// y un script al inicio de <body> la aplica antes de que se pinte nada.
+function lfSaveBoot() {
+  try {
+    var b = document.body, st = {};
+    for (var i = 0; i < b.style.length; i++) { var k = b.style[i]; if (k.indexOf('--') === 0) st[k] = b.style.getPropertyValue(k); }
+    var cls = b.className.split(/\s+/).filter(function(c) { return c === 'aura' || c === 'light' || c.indexOf('font-') === 0; });
+    localStorage.setItem('lf_boot', JSON.stringify({ c: cls, v: st, d: document.documentElement.style.getPropertyValue('--au-deep') }));
+  } catch(e) {}
 }
 
 applyPrefs();

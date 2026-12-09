@@ -118,6 +118,7 @@
   </style>
 </head>
 <body>
+<script>/* Tema antes del primer pintado (ver lfSaveBoot en i18n.js) */try{var _b=JSON.parse(localStorage.getItem("lf_boot")||"null");if(_b){_b.c.forEach(function(c){document.body.classList.add(c)});for(var _k in _b.v)document.body.style.setProperty(_k,_b.v[_k]);if(_b.c.indexOf("aura")>-1){document.documentElement.classList.add("aura-on");if(_b.d)document.documentElement.style.setProperty("--au-deep",_b.d)}}}catch(e){}</script>
 <div class="page">
   <div class="topbar">
     <span class="topbar-title" data-i18n="profile">Profile</span>
@@ -711,7 +712,7 @@ function appearanceSection() {
         <span class="profile-row-label">${t('uiTheme')}</span>
         <div class="theme-opts">
           <button class="theme-opt ${ui==='aura'?'active':''}" onclick="setUiTheme('aura')">
-            <span class="theme-prev" style="background-image:url('${LF_AURA_BG.th}')"><i></i><i></i></span>
+            <span class="theme-prev" style="background-image:url('${lfBgThumb(lfAuraBg())}')"><i></i><i></i></span>
             <span>${t('themeAura')}<br><small>${t('themeAuraHint')}</small></span>
           </button>
           <button class="theme-opt ${ui==='classic'?'active':''}" onclick="setUiTheme('classic')">
@@ -723,9 +724,23 @@ function appearanceSection() {
       <div class="profile-row" style="cursor:default;flex-direction:column;align-items:flex-start;gap:10px">
         <span class="profile-row-label">${t('accentColor')}</span>
         <div class="swatches">${swatches}</div>
+      </div>${ui === 'aura' ? `
+      <div class="profile-row" style="cursor:default;flex-direction:column;align-items:flex-start;gap:10px">
+        <span class="profile-row-label">${t('auraBg')}</span>
+        <div class="aura-bgs">
+          ${LF_AURA_BGS.map(b => `<button class="aura-bg ${lfAuraBg().id===b.id?'active':''}" style="background-image:url('${lfBgThumb(b)}');background-position:${b.pos}" onclick="setAuraBg('${b.id}')" aria-label="${currentLang==='en'?b.en:b.es}"><span>${currentLang==='en'?b.en:b.es}</span></button>`).join('')}
+        </div>
       </div>
+      <div class="profile-row" style="cursor:default;flex-direction:column;align-items:flex-start;gap:10px">
+        <span class="profile-row-label">${t('auraGlass')}</span>
+        <div class="glass-opts">
+          ${LF_AURA_GLASS.map(g => `<button class="glass-opt ${lfAuraGlass().id===g.id?'active':''}" onclick="setAuraGlass('${g.id}')">${currentLang==='en'?g.en:g.es}</button>`).join('')}
+        </div>
+      </div>` : ''}
     </div>`;
 }
+function setAuraBg(id) { lfSet('auraBg', id); lfApplyTheme(); renderProfile(); }
+function setAuraGlass(id) { lfSet('auraGlass', id); lfApplyTheme(); renderProfile(); }
 function setUiTheme(v) { lfSet('uiTheme', v); applyPrefs(); renderProfile(); }
 function setAccent(v) { lfSet('accent', v); lfApplyTheme(); renderProfile(); }
 

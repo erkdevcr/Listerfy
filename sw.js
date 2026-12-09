@@ -5,7 +5,7 @@
 // Para publicar una actualización: cambia VERSION (cualquier valor nuevo).
 // Al detectar el cambio, el SW nuevo descarga todo fresco, toma el control
 // y la app se recarga sola una vez con la versión nueva.
-const VERSION = '2026-12-07.6';
+const VERSION = '2026-12-08.1';
 const CACHE = 'listerfy-' + VERSION;
 const CDN_CACHE = 'listerfy-cdn-v1';
 const OFFLINE = [
@@ -21,8 +21,31 @@ const OFFLINE = [
   './trash.js',
   './logo.svg',
   './manifest.json',
-  './themes/aura-fern.jpg',
-  './themes/aura-fern-thumb.jpg',
+  './themes/fern.webp',
+  './themes/agua-thumb.webp',
+  './themes/arena-thumb.webp',
+  './themes/atardecer-thumb.webp',
+  './themes/aurora-thumb.webp',
+  './themes/crepusculo-thumb.webp',
+  './themes/dawn-thumb.webp',
+  './themes/duna-thumb.webp',
+  './themes/estrellas-thumb.webp',
+  './themes/fern-thumb.webp',
+  './themes/follaje-thumb.webp',
+  './themes/helechos-thumb.webp',
+  './themes/hojas-thumb.webp',
+  './themes/humo-azul-thumb.webp',
+  './themes/humo-thumb.webp',
+  './themes/lago-thumb.webp',
+  './themes/luna-thumb.webp',
+  './themes/musgo-thumb.webp',
+  './themes/ocre-thumb.webp',
+  './themes/peaks-thumb.webp',
+  './themes/planta-thumb.webp',
+  './themes/remolinos-thumb.webp',
+  './themes/sahara-thumb.webp',
+  './themes/seaclouds-thumb.webp',
+  './themes/via-lactea-thumb.webp',
 ];
 const CDN_HOSTS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
