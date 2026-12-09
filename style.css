@@ -701,3 +701,7 @@ body.aura .list-page { margin-bottom:96px; }
 .glass-opt { flex:1; min-width:0; padding:7px 4px; border-radius:999px; border:1px solid var(--border-2); background:var(--bg-3);
   color:var(--text-2); font-family:var(--font); font-size:var(--fs-xs); font-weight:600; cursor:pointer; }
 .glass-opt.active { background:#fff; color:#111; border-color:#fff; }
+
+/* Aura: fondo desenfocado (como Savart). La capa se agranda para que el blur no deje bordes claros. */
+body.aura { --au-bgblur:8px; }
+body.aura::before { inset:calc(var(--au-bgblur) * -3); filter:blur(var(--au-bgblur)); }
