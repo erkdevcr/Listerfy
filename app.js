@@ -234,15 +234,33 @@ window.goToList = function(id) {
 }
 
 window.toggleCardMenu = function(menuId) {
-  document.querySelectorAll('.dropdown-menu').forEach(function(m) { if (m.id !== menuId) m.classList.add('hidden'); });
+  function closeAll(exceptId) {
+    document.querySelectorAll('.dropdown-menu').forEach(function(m) { if (m.id !== exceptId) m.classList.add('hidden'); });
+    document.querySelectorAll('.list-card.menu-open').forEach(function(c) {
+      var m = c.querySelector('.card-menu');
+      if (!m || m.id !== exceptId) c.classList.remove('menu-open');
+    });
+  }
+  closeAll(menuId);
   var menu = document.getElementById(menuId);
   if (!menu) return;
   menu.classList.toggle('hidden');
-  if (!menu.classList.contains('hidden')) {
-    setTimeout(function() {
-      document.addEventListener('click', function handler() { menu.classList.add('hidden'); document.removeEventListener('click', handler); });
-    }, 0);
-  }
+  var card = menu.closest('.list-card');
+  if (menu.classList.contains('hidden')) { if (card) card.classList.remove('menu-open'); return; }
+  // La tarjeta con el menú abierto va por encima de las demás (antes el menú quedaba debajo de la siguiente tarjeta)
+  if (card) card.classList.add('menu-open');
+  // Si hacia abajo chocaría con la barra inferior, el menú se abre hacia arriba
+  menu.classList.remove('up');
+  var nav = document.querySelector('.bottom-nav');
+  var limit = nav ? nav.getBoundingClientRect().top - 8 : window.innerHeight - 8;
+  if (menu.getBoundingClientRect().bottom > limit) menu.classList.add('up');
+  setTimeout(function() {
+    document.addEventListener('click', function handler() {
+      menu.classList.add('hidden');
+      if (card) card.classList.remove('menu-open');
+      document.removeEventListener('click', handler);
+    });
+  }, 0);
 }
 
 window.openNewList = function() {
