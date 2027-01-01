@@ -483,9 +483,9 @@ window.dismissPWABanner = function() {
 };
 
 // ═══════════════════════════════════════════════════════════
-// ANIMACIÓN DE PRESIONADO en todos los botones de la app
-// En el celular un toque rápido casi no deja ver :active, así que
-// se marca con una clase al tocar y, al soltar, el botón rebota.
+// ANIMACIÓN DE PRESIONADO en todos los botones de la app (estilo tecla del teclado del móvil)
+// Se ilumina al instante al tocar y se apaga suave al soltar. Se usa una clase porque
+// en el celular :active casi no se ve con un toque rápido.
 // ═══════════════════════════════════════════════════════════
 (function lfPressFx() {
   var SEL = 'button, .btn, a.btn, label.swatch, .nav-tab, .dropdown-item, .kebab-btn, [role="button"]';
@@ -494,8 +494,6 @@ window.dismissPWABanner = function() {
     if (!cur) return;
     var el = cur; cur = null;
     el.classList.remove('lf-pressing');
-    el.classList.remove('lf-release'); void el.offsetWidth; el.classList.add('lf-release');
-    setTimeout(function() { el.classList.remove('lf-release'); }, 320);
   }
   document.addEventListener('pointerdown', function(e) {
     var el = e.target.closest && e.target.closest(SEL);

@@ -716,10 +716,23 @@ body.aura::before { inset:calc(var(--au-bgblur) * -3); filter:blur(var(--au-bgbl
 /* el relleno siempre con la altura de la barra (al cambiar de color se perdía y quedaba invisible) */
 #top-progress { height:100%; }
 
-/* Presionado de botones (clases que pone lfPressFx en i18n.js) */
-@media (prefers-reduced-motion:no-preference){
-  .lf-pressing { transform:scale(.92) !important; transition:transform .09s ease-out !important; }
-  .lf-release { animation:lfPressPop .3s cubic-bezier(.3,1.6,.5,1) !important; }
-  /* el "+" del centro se posiciona con transform en su contenedor: la animación va en el botón, no se toca el contenedor */
+/* Presionado de botones, estilo tecla del teclado del móvil (clase que pone lfPressFx en i18n.js):
+   al tocar se ilumina y se hunde apenas al instante; al soltar vuelve suave, sin rebote. */
+button, .btn, .nav-tab, .dropdown-item, .kebab-btn, [role="button"] {
+  touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+  transition:filter .18s ease-out, transform .18s ease-out, background-color .18s ease-out;
 }
-@keyframes lfPressPop { 0%{transform:scale(.92)} 60%{transform:scale(1.05)} 100%{transform:scale(1)} }
+.lf-pressing { filter:brightness(1.35) saturate(1.1) !important; transform:scale(.97) !important; transition:none !important; }
+
+/* Aviso "Agregado" centrado en el modal de agregar, del ancho del texto */
+#add-panel .modal { position:relative; }
+.added-toast {
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  display:inline-flex; align-items:center; gap:8px; white-space:nowrap;
+  padding:10px 18px; border-radius:999px; background:var(--brand); color:var(--brand-ink);
+  font-size:var(--fs-sm); font-weight:700; box-shadow:0 8px 28px rgba(0,0,0,.35);
+  pointer-events:none; z-index:5; animation:addedIn .22s cubic-bezier(.2,.9,.3,1.2);
+}
+.added-toast.hiding { animation:addedOut .22s ease forwards; }
+@keyframes addedIn { from{opacity:0;transform:translate(-50%,-50%) scale(.85)} to{opacity:1;transform:translate(-50%,-50%) scale(1)} }
+@keyframes addedOut { to{opacity:0;transform:translate(-50%,-50%) scale(.92)} }

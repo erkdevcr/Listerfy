@@ -763,13 +763,25 @@ window.toggleAddPanel = function() {
 // Los artículos se guardan siempre en minúscula (incluida la inicial)
 function toItemName(v) { v = String(v || '').trim(); try { return v.toLocaleLowerCase(currentLang === 'en' ? 'en' : 'es'); } catch(e) { return v.toLowerCase(); } }
 
-// Aviso corto "Agregado": reemplaza al anterior para que no se apilen al agregar varios seguidos
+// Aviso corto "Agregado": centrado sobre el modal de agregar, del tamaño del texto.
+// Si el modal ya se cerró, sale como toast normal.
 function showAddedToast() {
-  document.querySelectorAll('#toast-container .toast.toast-added').forEach(function(x) { x.remove(); });
-  showToast(t('addedToast'), 'success', 1400);
-  var c = document.getElementById('toast-container');
-  if (c && c.lastElementChild) c.lastElementChild.classList.add('toast-added');
+  var modal = document.querySelector('#add-panel:not(.hidden) .modal');
+  if (!modal) { showToast(t('addedToast'), 'success', 1400); return; }
+  var old = modal.querySelector('.added-toast'); if (old) old.remove();
+  var el = document.createElement('div');
+  el.className = 'added-toast';
+  el.innerHTML = '<span>✓</span><span>' + t('addedToast') + '</span>';
+  modal.appendChild(el);
+  setTimeout(function() { el.classList.add('hiding'); setTimeout(function() { el.remove(); }, 250); }, 1200);
 }
+
+// Al tocar "Agregar" con el teclado abierto, el campo perdía el foco, el teclado se cerraba,
+// el modal se movía y el toque caía fuera del botón. Así el foco se queda en el campo.
+document.addEventListener('DOMContentLoaded', function() {
+  var b = document.getElementById('btn-add-item');
+  if (b) ['pointerdown', 'mousedown'].forEach(function(ev) { b.addEventListener(ev, function(e) { e.preventDefault(); }); });
+});
 
 window.addItem = function() {
   var input = document.getElementById('item-input');
