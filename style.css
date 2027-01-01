@@ -709,3 +709,9 @@ body.aura::before { inset:calc(var(--au-bgblur) * -3); filter:blur(var(--au-bgbl
 /* Menú ⋮ de las tarjetas de listas: por encima de las otras tarjetas y, si no cabe, hacia arriba */
 .list-card.menu-open { z-index:60; }
 .card-menu.up { top:auto !important; bottom:28px; transform-origin:bottom right !important; }
+
+/* Barra de progreso de la lista pegada al borde inferior del header (sticky junto con él) */
+#topbar { position:sticky; }
+#topbar #progress-track-bar { position:absolute; left:0; right:0; bottom:-1px; }
+/* el relleno siempre con la altura de la barra (al cambiar de color se perdía y quedaba invisible) */
+#top-progress { height:100%; }
