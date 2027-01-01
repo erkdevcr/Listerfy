@@ -763,6 +763,14 @@ window.toggleAddPanel = function() {
 // Los artículos se guardan siempre en minúscula (incluida la inicial)
 function toItemName(v) { v = String(v || '').trim(); try { return v.toLocaleLowerCase(currentLang === 'en' ? 'en' : 'es'); } catch(e) { return v.toLowerCase(); } }
 
+// Aviso corto "Agregado": reemplaza al anterior para que no se apilen al agregar varios seguidos
+function showAddedToast() {
+  document.querySelectorAll('#toast-container .toast.toast-added').forEach(function(x) { x.remove(); });
+  showToast(t('addedToast'), 'success', 1400);
+  var c = document.getElementById('toast-container');
+  if (c && c.lastElementChild) c.lastElementChild.classList.add('toast-added');
+}
+
 window.addItem = function() {
   var input = document.getElementById('item-input');
   var name = toItemName(input.value); if (!name) return;
@@ -783,6 +791,7 @@ window.addItem = function() {
     // Navegador sin randomUUID: camino clásico (esperar al servidor)
     db.from('items').insert(row).then(function(res) {
       if (res.error) { showToast(t('errorGeneral'), 'error'); return; }
+      showAddedToast();
       reloadItemsFromDB();
     });
     return;
@@ -793,6 +802,7 @@ window.addItem = function() {
   window.items.push(Object.assign({ is_checked: false, created_at: new Date().toISOString(), categories: catEmbed(catId) }, row));
   markLocal();
   window.renderPage();
+  showAddedToast();
   queueOp({ type: 'insert_item', itemId: id, data: row });
   if (!window._isOnline) { endLocal(); return; }
   window._pendingInserts[id] = db.from('items').insert(row).then(function(res) {

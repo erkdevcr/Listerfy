@@ -36,6 +36,7 @@ const i18n = {
     themeClassicHint: 'El de siempre', themeAuraHint: 'Vidrio sobre una imagen',
     accentColor: 'Color de acento', accentOriginal: 'Original', accentFromImage: 'De la imagen',
     accentCustom: 'Elegir otro color',
+    addedToast: 'Agregado',
     auraDarkHint: 'Aura siempre usa el modo oscuro', auraBg: 'Fondo', auraGlass: 'Vidrio',
     fontXS: 'Mínimo', fontSmall: 'Pequeño', fontNormal: 'Normal', fontLarge: 'Grande', fontXL: 'Máximo',
     save: 'Guardar', saving: 'Guardando...', logout: 'Cerrar sesión',
@@ -121,6 +122,7 @@ const i18n = {
     themeClassicHint: 'The usual look', themeAuraHint: 'Glass over an image',
     accentColor: 'Accent color', accentOriginal: 'Original', accentFromImage: 'From the image',
     accentCustom: 'Pick another color',
+    addedToast: 'Added',
     auraDarkHint: 'Aura always uses dark mode', auraBg: 'Background', auraGlass: 'Glass',
     fontXS: 'Minimum', fontSmall: 'Small', fontNormal: 'Normal', fontLarge: 'Large', fontXL: 'Maximum',
     save: 'Save', saving: 'Saving...', logout: 'Sign out',
@@ -479,3 +481,27 @@ window.dismissPWABanner = function() {
   var b = document.getElementById('pwa-banner'); if (b) b.style.display = 'none';
   var f = document.querySelector('.fab'); if (f) f.style.display = '';
 };
+
+// ═══════════════════════════════════════════════════════════
+// ANIMACIÓN DE PRESIONADO en todos los botones de la app
+// En el celular un toque rápido casi no deja ver :active, así que
+// se marca con una clase al tocar y, al soltar, el botón rebota.
+// ═══════════════════════════════════════════════════════════
+(function lfPressFx() {
+  var SEL = 'button, .btn, a.btn, label.swatch, .nav-tab, .dropdown-item, .kebab-btn, [role="button"]';
+  var cur = null;
+  function release() {
+    if (!cur) return;
+    var el = cur; cur = null;
+    el.classList.remove('lf-pressing');
+    el.classList.remove('lf-release'); void el.offsetWidth; el.classList.add('lf-release');
+    setTimeout(function() { el.classList.remove('lf-release'); }, 320);
+  }
+  document.addEventListener('pointerdown', function(e) {
+    var el = e.target.closest && e.target.closest(SEL);
+    if (!el || el.disabled) return;
+    release(); cur = el; el.classList.add('lf-pressing');
+  }, { passive: true });
+  ['pointerup', 'pointercancel', 'dragstart'].forEach(function(ev) { document.addEventListener(ev, release, { passive: true }); });
+  document.addEventListener('pointerleave', release, { passive: true });
+})();

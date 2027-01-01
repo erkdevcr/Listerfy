@@ -715,3 +715,11 @@ body.aura::before { inset:calc(var(--au-bgblur) * -3); filter:blur(var(--au-bgbl
 #topbar #progress-track-bar { position:absolute; left:0; right:0; bottom:-1px; }
 /* el relleno siempre con la altura de la barra (al cambiar de color se perdía y quedaba invisible) */
 #top-progress { height:100%; }
+
+/* Presionado de botones (clases que pone lfPressFx en i18n.js) */
+@media (prefers-reduced-motion:no-preference){
+  .lf-pressing { transform:scale(.92) !important; transition:transform .09s ease-out !important; }
+  .lf-release { animation:lfPressPop .3s cubic-bezier(.3,1.6,.5,1) !important; }
+  /* el "+" del centro se posiciona con transform en su contenedor: la animación va en el botón, no se toca el contenedor */
+}
+@keyframes lfPressPop { 0%{transform:scale(.92)} 60%{transform:scale(1.05)} 100%{transform:scale(1)} }
